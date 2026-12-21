@@ -33,14 +33,14 @@ Review the design before extracting shared code.
 
 The order and scope below are open for discussion.
 
-| Phase | Outcome |
-| --- | --- |
-| 2 · Showcase | Visitors can try the component and inspect a working example. |
-| 3 · First public release | A separate application can install the package from npm. |
-| 4 · Collection | Additional components demonstrate which patterns are worth sharing. |
-| 5 · Framework support | Ship integrations justified by the spike and verify shared behavior. |
-| 6 · Quality checks | Track bundle size, browser compatibility and API changes. |
+| Phase                              | Outcome                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| 2 · Showcase                       | Visitors can try the component and inspect a working example.                   |
+| 3 · First public release           | A separate application can install the package from npm.                        |
+| 4 · Collection                     | Additional components demonstrate which patterns are worth sharing.             |
+| 5 · Framework support              | Ship integrations justified by the spike and verify shared behavior.            |
+| 6 · Quality checks                 | Track bundle size, browser compatibility and API changes.                       |
 | 7 · Accessibility and adaptability | Review the collection across devices, input methods and assistive technologies. |
-| 8 · Stable release | Document compatibility and migration expectations for 1.0. |
+| 8 · Stable release                 | Document compatibility and migration expectations for 1.0.                      |
 
 See the [decision records](docs/decisions/README.md) for the current technical direction.

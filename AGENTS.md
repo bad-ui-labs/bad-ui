@@ -41,6 +41,10 @@ an undocumented side effect is a bug.
 
 ## Verification
 
+- Run `pnpm lint` and `pnpm format:check` from the root. Both are read-only.
+  Use `pnpm exec prettier --write <file>` for a focused fix. `pnpm format`
+  rewrites all supported workspace files.
+
 - During bootstrap, inspect the diff and run `git diff --check` before staging
   or `git diff --cached --check` after staging. For documentation, verify
   relative links and confirm instructions work from the repository root.
@@ -53,6 +57,10 @@ an undocumented side effect is a bug.
 
 ## Issues and review
 
+- A development install sets up Husky. On commit, lint-staged applies ESLint
+  fixes and Prettier to matching staged files. Commitlint checks the message
+  against Conventional Commits. If a hook fails, inspect the staged diff,
+  correct the reported problem and retry.
 - Track work in GitHub Issues. Use a focused branch from current main, such as
   `docs/3-ai-development-instructions`. Use Conventional Commits.
 - Review the full diff against the issue before opening a pull request to main.
