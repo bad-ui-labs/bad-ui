@@ -6,6 +6,9 @@ an undocumented side effect is a bug.
 
 ## Before making changes
 
+- Read the [constitution](docs/constitution.md) and
+  [baseline requirements](docs/requirements.md). Reference applicable
+  requirement IDs when specifying or testing a control.
 - Read the linked issue, its acceptance criteria and the relevant code. Check
   the working tree and preserve unrelated changes.
 - Work from decisions recorded in the repository or confirmed by the maintainer.
@@ -32,11 +35,9 @@ an undocumented side effect is a bug.
   During bootstrap the only project is `bad-ui`.
 - Place applications in `apps/*` and libraries in `libs/*`. Extend
   [tsconfig.base.json](tsconfig.base.json) in project configurations.
-- The agreed direction is an Nx workspace, strict TypeScript and Angular first.
-  Extract framework-independent logic when it has a concrete use. React and
-  Web Components are future targets.
-- Keep changes focused. Explain any new dependency, infrastructure cost or
-  breaking change and discuss paid services before adoption.
+- Use Nx and strict TypeScript. The Angular-first decision is under review.
+  Evaluate Web Components in the architecture spike before changing the ADR.
+- Keep changes focused. Explain new dependencies and breaking changes.
 
 ## Verification
 
