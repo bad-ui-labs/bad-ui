@@ -41,6 +41,10 @@ an undocumented side effect is a bug.
 
 ## Verification
 
+- Run `pnpm lint` and `pnpm format:check` from the root. Both are read-only.
+  Use `pnpm exec prettier --write <file>` for a focused fix. `pnpm format`
+  rewrites all supported workspace files.
+
 - During bootstrap, inspect the diff and run `git diff --check` before staging
   or `git diff --cached --check` after staging. For documentation, verify
   relative links and confirm instructions work from the repository root.

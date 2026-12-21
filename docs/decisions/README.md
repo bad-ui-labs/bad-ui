@@ -3,9 +3,9 @@
 An architecture decision record (ADR) explains a choice, the problem it solves
 and the trade-offs we accept. An accepted direction may still await implementation.
 
-| Record | Status |
-| --- | --- |
-| [0001 · Use Nx and pnpm for the workspace](0001-workspace.md) | Accepted |
+| Record                                                                   | Status   |
+| ------------------------------------------------------------------------ | -------- |
+| [0001 · Use Nx and pnpm for the workspace](0001-workspace.md)            | Accepted |
 | [0002 · Start with Angular and strict TypeScript](0002-angular-first.md) | Accepted |
 
 ## Recording a change

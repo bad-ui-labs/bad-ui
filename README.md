@@ -9,11 +9,11 @@ delightfully difficult. Why type your birthday when you could move a planet?
 
 ## Component ideas
 
-| Component | How it works |
-| --- | --- |
-| Orbital Date Picker | Drag Earth around the Sun to pick a date. Missed your birthday? You can always go around again. |
-| Rotary Phone Input | Dial one digit at a time. Wait for the dial to return before entering the next one. |
-| Slot Machine Password | Spin the reels, lock the characters you got right and try your luck with the rest. |
+| Component             | How it works                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| Orbital Date Picker   | Drag Earth around the Sun to pick a date. Missed your birthday? You can always go around again. |
+| Rotary Phone Input    | Dial one digit at a time. Wait for the dial to return before entering the next one.             |
+| Slot Machine Password | Spin the reels, lock the characters you got right and try your luck with the rest.              |
 
 ## What makes the DX good?
 
