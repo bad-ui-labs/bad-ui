@@ -1,0 +1,10 @@
+{
+  "name": "bad-ui",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "nx": {},
+  "devDependencies": {
+    "nx": "24.1.1",
+    "typescript": "6.0.3"
+  }
+}

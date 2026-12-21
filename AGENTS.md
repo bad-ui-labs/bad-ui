@@ -26,8 +26,12 @@ an undocumented side effect is a bug.
 
 ## Development conventions
 
-- Use the Node.js version in [.nvmrc](.nvmrc) and pnpm. Once the workspace
-  exists, follow its packageManager pin, lockfile and declared scripts.
+- From the repository root, use the Node.js version in [.nvmrc](.nvmrc)
+  and the pnpm version pinned in [package.json](package.json). Run
+  `pnpm install --frozen-lockfile` and `pnpm exec nx show projects`.
+  During bootstrap the only project is `bad-ui`.
+- Place applications in `apps/*` and libraries in `libs/*`. Extend
+  [tsconfig.base.json](tsconfig.base.json) in project configurations.
 - The agreed direction is an Nx workspace, strict TypeScript and Angular first.
   Extract framework-independent logic when it has a concrete use. React and
   Web Components are future targets.
