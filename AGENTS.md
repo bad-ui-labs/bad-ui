@@ -38,8 +38,6 @@ an undocumented side effect is a bug.
 - Use Nx and strict TypeScript. The Angular-first decision is under review.
   Evaluate Web Components in the architecture spike before changing the ADR.
 - Keep changes focused. Explain new dependencies and breaking changes.
-  Additional spending must remain at $0. Avoid automatic overages and paid
-  trials. Only the maintainer can initiate a budget change.
 
 ## Verification
 

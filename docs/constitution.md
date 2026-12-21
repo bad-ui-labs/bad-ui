@@ -4,16 +4,18 @@ Bad UI makes ordinary tasks absurdly difficult for fun. Someone entering a
 phone number might have to turn a rotary dial. The application should still
 receive the exact number they dialed.
 
-## What success means
+## Effort and chance
 
-- Build playful controls that people can actually use to complete a task.
-- Build a professional portfolio that shows working software, engineering
-  decisions and their trade-offs.
-- Learn to direct AI through the full development cycle, explore browser
-  technologies and gain experience publishing libraries.
+By default, every valid result must be within the user's control. An elastic
+slider can take practice to master. A phone input that makes someone roll
+random digits until a seven appears leaves them waiting for luck.
+Give people a way to deliberately select that seven.
 
-We develop in public. Adoption, popularity and recruiting contributors are
-outside the project's goals. Judge progress by what works and what we learn.
+Build and verify controls with achievable outcomes first. Later, we may
+experiment with deliberately uncertain or impossible challenges. For example,
+a playful CAPTCHA could have a configurable chance of dodging the pointer.
+Make such behavior explicit and opt-in. It must never surprise someone using
+a standard control.
 
 ## Principles
 
@@ -28,13 +30,13 @@ outside the project's goals. Judge progress by what works and what we learn.
    consequences in [architecture decisions](decisions/README.md). Keep
    experimental results separate from promises about supported features.
 
-## Budget
+## Accessibility and adaptability
 
-The current budget is **$0 in additional spending**. Use existing tools and
-free services within their free limits. Do not buy a domain, start a paid
-subscription, enable automatic overages or use a trial that converts to billing.
-If a free quota runs out, pause that operation or switch to a free alternative.
-Only the maintainer can initiate a change to this budget.
+Aim for full accessibility across devices and platforms. Preserve the playful
+challenge while adapting the interaction to keyboard, touch, pointer and
+assistive technology. For example, let someone turn a dial with arrow keys
+and hear the selected digit through a screen reader. Respect reduced motion
+preferences and keep controls usable as the viewport and text size change.
 
 ## Who decides and who implements
 
