@@ -5,9 +5,10 @@ for live progress. This roadmap describes outcomes rather than release dates.
 
 ## Current work
 
-**Phase 0 · Project bootstrap** — A contributor can clone the repository,
-install pinned dependencies and run the same checks locally and in CI.
+**Phase 0 · Project bootstrap** — Reproduce the workspace from a clean clone
+and run the same checks locally and in CI.
 
+- [Project constitution](docs/constitution.md) and [baseline requirements](docs/requirements.md)
 - [Workspace and dependency management](https://github.com/bad-ui-labs/bad-ui/issues/5)
 - [Linting and formatting](https://github.com/bad-ui-labs/bad-ui/issues/6)
 - [Automated tests](https://github.com/bad-ui-labs/bad-ui/issues/7)
@@ -16,8 +17,15 @@ install pinned dependencies and run the same checks locally and in CI.
 
 ## Planned next
 
+**Architecture spike** — Prototype one Web Component. Try it in native forms,
+Angular and React. Record what adapters add and revisit
+[the Angular-first decision](docs/decisions/0002-angular-first.md) with that evidence.
+
+**Storybook** — Set up isolated examples for interaction review once the
+rendering approach is selected.
+
 **Phase 1 · First component** — Choose one interaction, specify its behavior
-and implement it in Angular. Document the public API and test it in a real
+and implement it using the selected approach. Document the public API and test it in a real
 form, including validation, programmatic updates, reset and disabled state.
 Review the design before extracting shared code.
 
@@ -30,9 +38,9 @@ The order and scope below are open for discussion.
 | 2 · Showcase | Visitors can try the component and inspect a working example. |
 | 3 · First public release | A separate application can install the package from npm. |
 | 4 · Collection | Additional components demonstrate which patterns are worth sharing. |
-| 5 · Framework support | Evaluate React and Web Components against the same behavior tests. |
+| 5 · Framework support | Ship integrations justified by the spike and verify shared behavior. |
 | 6 · Quality checks | Track bundle size, browser compatibility and API changes. |
-| 7 · Community | Publish design case studies and improve contributor onboarding. |
+| 7 · Portfolio | Show working demos and explain engineering trade-offs in case studies. |
 | 8 · Stable release | Document compatibility and migration expectations for 1.0. |
 
 See the [decision records](docs/decisions/README.md) for the current technical direction.
