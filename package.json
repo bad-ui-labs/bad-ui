@@ -5,6 +5,9 @@
   "nx": {},
   "scripts": {
     "prepare": "husky",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:types": "tsc -p tests/tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "format:check": "prettier . --check",
     "format": "prettier . --write"
@@ -13,12 +16,14 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "husky": "9.1.7",
     "lint-staged": "17.7.1",
     "nx": "24.1.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
   }
 }

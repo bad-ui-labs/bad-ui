@@ -41,6 +41,13 @@ an undocumented side effect is a bug.
 
 ## Verification
 
+- After installing dependencies, run `pnpm test` from the repository root
+  for a single Vitest run in Node. Use `pnpm test:watch` during development
+  or `pnpm test tests/workspace.test.ts` for one file. A failing assertion
+  prints the test name and exits nonzero in single-run mode.
+- Run `pnpm test:types` separately to type-check `tests/**/*.test.ts`.
+  Browser and framework integration tests will need their own environments.
+
 - Run `pnpm lint` and `pnpm format:check` from the root. Both are read-only.
   Use `pnpm exec prettier --write <file>` for a focused fix. `pnpm format`
   rewrites all supported workspace files.
