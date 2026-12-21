@@ -1,0 +1,69 @@
+# Development workflow
+
+The maintainer sets the scope and decides when to merge. AI can implement
+changes, run checks and open pull requests under the [working agreement](AGENTS.md).
+Use English for repository content.
+
+## Set up a checkout
+
+With Git and nvm available, run these commands from the repository root.
+
+```sh
+nvm install
+corepack enable pnpm
+pnpm install --frozen-lockfile
+pnpm exec nx show projects
+```
+
+Use the versions in [.nvmrc](.nvmrc) and [package.json](package.json).
+The install sets up Husky. In an existing checkout, run `pnpm run prepare`
+if the hooks are missing.
+
+## From issue to pull request
+
+1. Read the issue and agree on a testable outcome. Reference relevant
+   [requirements](docs/requirements.md) for controls. Check for local edits
+   before switching branches.
+2. Start from up-to-date `main`. Name the branch `<type>/<issue>-<short-name>`,
+   for example `docs/9-development-workflow`.
+3. Keep changes focused and review the staged diff. Use Conventional Commits,
+   for example `docs: describe the review workflow`. Husky checks staged
+   files and the commit message. Inspect any automatic fixes before pushing.
+4. Run the checks below. Open a PR against `main` with a Conventional Commit
+   title. Describe the problem, the change, verification and remaining risks.
+   Use a closing keyword only if merging the PR completes the issue.
+
+For example, the PR for this workflow can include the following passage.
+
+> Closes #9
+>
+> Document the development workflow and protect main. Verify that GitHub
+> marks the workspace check as required on this pull request.
+
+## Verify locally
+
+Run the full checks from the root. Nx runs only targets that exist.
+
+```sh
+pnpm format:check
+pnpm exec nx run-many -t lint test:types test build --output-style=static
+git diff --cached --check
+```
+
+On a PR, [CI](.github/workflows/ci.yml) checks formatting across the workspace
+and runs Nx targets for affected projects. Pushes to main and manual runs
+check all projects. Investigate failures before retrying.
+
+## Review and merge
+
+- Compare the full diff with the issue. Resolve review threads and verify
+  the latest commit. If main has advanced, update the branch and rerun CI.
+- The **Protect main** ruleset requires a PR, an up-to-date branch, resolved
+  review threads and a passing **Verify workspace** check from GitHub Actions.
+  It blocks force pushes and deletion of main. Only squash merges are allowed.
+- GitHub requires zero formal approvals so a solo maintainer can merge.
+  AI still needs explicit maintainer approval for the reviewed revision.
+  Match the approved head SHA at merge time. If the head changes, review it again.
+- After merging, remove the merged work branch, fast-forward local main and
+  confirm the linked issue closed and the push workflow passed. Report any
+  failure before starting dependent work.

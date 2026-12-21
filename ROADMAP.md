@@ -13,7 +13,7 @@ and run the same checks locally and in CI.
 - [Linting and formatting](https://github.com/bad-ui-labs/bad-ui/issues/6)
 - [Automated tests](https://github.com/bad-ui-labs/bad-ui/issues/7)
 - [Continuous integration](https://github.com/bad-ui-labs/bad-ui/issues/8)
-- [Contribution workflow](https://github.com/bad-ui-labs/bad-ui/issues/9)
+- [Development workflow and repository governance](https://github.com/bad-ui-labs/bad-ui/issues/9)
 
 ## Planned next
 
