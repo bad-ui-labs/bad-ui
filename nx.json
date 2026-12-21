@@ -1,3 +1,9 @@
 {
-  "$schema": "./node_modules/nx/schemas/nx-schema.json"
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "targetDefaults": {
+    "lint": { "cache": true },
+    "test": { "cache": true },
+    "test:types": { "cache": true },
+    "build": { "cache": true, "dependsOn": ["^build"] }
+  }
 }
