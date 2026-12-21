@@ -1,0 +1,58 @@
+# Working on Bad UI
+
+Bad UI is a collection of intentionally inconvenient, fully functional UI
+components. Keep the joke in the interaction. A broken form, a lost value or
+an undocumented side effect is a bug.
+
+## Before making changes
+
+- Read the linked issue, its acceptance criteria and the relevant code. Check
+  the working tree and preserve unrelated changes.
+- Work from decisions recorded in the repository or confirmed by the maintainer.
+  Flag conflicting guidance and explain trade-offs before making a significant
+  architecture or public API decision. Do not infer agreement from a proposal.
+- Write code, comments, documentation, issues and pull requests in English.
+  Use Russian with the project maintainer unless asked otherwise.
+
+## Commands and sensitive data
+
+- Before running any shell command or script, explain its purpose and show the
+  full command or script in chat. This includes diagnostics, retries, setup,
+  builds, tests and verification. Group related commands when useful.
+- Reference secrets through environment variables or safe placeholders. Never
+  display credentials or commit them. Redact sensitive output.
+- Report the outcome, failures and changes after execution. Showing commands
+  does not itself require a confirmation pause. Respect approval requirements.
+
+## Development conventions
+
+- Use the Node.js version in [.nvmrc](.nvmrc) and pnpm. Once the workspace
+  exists, follow its packageManager pin, lockfile and declared scripts.
+- The agreed direction is an Nx workspace, strict TypeScript and Angular first.
+  Extract framework-independent logic when it has a concrete use. React and
+  Web Components are future targets.
+- Keep changes focused. Explain any new dependency, infrastructure cost or
+  breaking change and discuss paid services before adoption.
+
+## Verification
+
+- During bootstrap, inspect the diff and run `git diff --check` before staging
+  or `git diff --cached --check` after staging. For documentation, verify
+  relative links and confirm instructions work from the repository root.
+- Once tooling exists, inspect the actual scripts and Nx targets. Run the
+  relevant formatting, lint, type, test and build checks for affected projects.
+  Report what passed, what failed and what could not run.
+- Add regression coverage for bug fixes. For form components, test user input,
+  programmatic updates, reset, validation, touched and disabled states. Check
+  that writing a value from the form does not emit a second change back to it.
+
+## Issues and review
+
+- Track work in GitHub Issues. Use a focused branch from current main, such as
+  `docs/3-ai-development-instructions`. Use Conventional Commits.
+- Review the full diff against the issue before opening a pull request to main.
+  Include the motivation, changes, verification results and any limitations.
+  Add `Closes #<number>` when the pull request resolves the issue.
+- Leave the pull request open for maintainer review unless explicitly asked
+  to merge. Keep the issue open until merge. Get explicit approval before
+  publishing a release.
