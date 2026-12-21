@@ -74,5 +74,7 @@ an undocumented side effect is a bug.
   Include the motivation, changes, verification results and any limitations.
   Add `Closes #<number>` when the pull request resolves the issue.
 - Leave the pull request open for maintainer review unless explicitly asked
-  to merge. Keep the issue open until merge. Get explicit approval before
+  to merge. Follow the [development workflow](CONTRIBUTING.md), verify
+  required checks and squash only the approved head SHA. Keep the issue
+  open until merge. Get explicit approval before
   publishing a release.
