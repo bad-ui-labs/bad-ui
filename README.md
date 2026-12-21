@@ -2,36 +2,27 @@
 
 **Bad UX. Good DX.**
 
-Bad UI is an experimental library of deliberately inconvenient UI components.
-Imagine entering a phone number with a rotary dial. Every digit takes effort,
-but the form still receives the right value, reports validation errors and
-resets when asked. That's the design challenge.
+The UI library nobody asked for.
 
-The rotary dial is an example. We haven't selected the first component yet.
+Bad UI is an experimental component library that makes ordinary tasks
+delightfully difficult. Why type your birthday when you could move a planet?
 
-## Project status
+## Component ideas
 
-We're setting up the [development workspace](https://github.com/bad-ui-labs/bad-ui/milestone/1).
-There are no published packages or runnable demos yet. Angular is the first
-target. The [roadmap](ROADMAP.md) separates current work from future ideas.
+| Component | How it works |
+| --- | --- |
+| Orbital Date Picker | Drag Earth around the Sun to pick a date. Missed your birthday? You can always go around again. |
+| Rotary Phone Input | Dial one digit at a time. Wait for the dial to return before entering the next one. |
+| Slot Machine Password | Spin the reels, lock the characters you got right and try your luck with the rest. |
 
-## Local setup
+## What makes the DX good?
 
-With Git and nvm installed, run the following from a parent directory.
+The person filling out the form has to dial every digit. The developer
+should be able to use a regular Angular form control.
 
-```sh
-git clone https://github.com/bad-ui-labs/bad-ui.git
-cd bad-ui
-nvm install
-node --version
-```
+That's the design rule for every component. The form gets the correct value,
+validation works as expected, and a reset clears the input. Nobody should
+have to write a custom validator for the orbit of the Earth.
 
-The Node.js version should match [.nvmrc](.nvmrc). Dependency installation,
-build and test commands will follow the [Nx setup](https://github.com/bad-ui-labs/bad-ui/issues/5).
-
-## Contributing
-
-Start with [AGENTS.md](AGENTS.md) for development conventions, verification
-and the pull request workflow.
-Check the [architecture decisions](docs/decisions/README.md) before proposing
-a change, then pick an [open issue](https://github.com/bad-ui-labs/bad-ui/issues).
+**In development.** These are concepts. No package is available yet.
+[Explore the roadmap](ROADMAP.md)
