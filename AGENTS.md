@@ -32,7 +32,7 @@ an undocumented side effect is a bug.
 - From the repository root, use the Node.js version in [.nvmrc](.nvmrc)
   and the pnpm version pinned in [package.json](package.json). Run
   `pnpm install --frozen-lockfile` and `pnpm exec nx show projects`.
-  During bootstrap the only project is `bad-ui`.
+  Expect `bad-ui` and the private `slider-spike` comparison app.
 - Place applications in `apps/*` and libraries in `libs/*`. Extend
   [tsconfig.base.json](tsconfig.base.json) in project configurations.
 - Use Nx and strict TypeScript. The Angular-first decision is under review.

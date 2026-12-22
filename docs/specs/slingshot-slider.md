@@ -30,7 +30,7 @@ of length L, signed pull P is 100 × (startX − currentX) / L horizontally or
 100 × (currentY − startY) / L vertically. Capture the pointer and allow virtual
 pull beyond the track. Do not clamp the pull to the available space behind the thumb.
 
-1. Multiply P by the force multiplier and clamp the signed travel to ±200.
+1. Multiply P by the force multiplier. Do not cap the signed travel.
    Measure travel from the committed anchor. Pointer speed has no effect.
 2. Move toward the chosen edge. If travel remains at the edge, reverse direction
    and spend the remainder one for one. Repeat until exhausted. An exact stop
@@ -49,7 +49,8 @@ For a 200 px track, pull 40 px left or down from the press point (P = +20).
 | 50    | 4     | +80    | 50 → 100 → 70 | 70      |
 
 Also test P = +45 at ×4 (50 → 100 → 0 → 30), P = −20 at ×4
-(50 → 0 → 30), and P = +60 at ×4 (capped at +200, returning to 50).
+(50 → 0 → 30), P = +60 at ×4 (50 → 100 → 0 → 90) and P = +90
+at ×4 (50 → 100 → 0 → 100 → 0 → 10).
 Run each case in both orientations.
 
 ## Interaction and form behavior
@@ -60,15 +61,20 @@ even when its predicted value is known.
 
 1. Press captures the current value. During pull, update `previewValue` when
    the predicted step changes. Keep `value` and the form at the anchor.
-2. Release starts a 500 ms interruptible flight from the anchor along the
-   computed path. Use elapsed time. With reduced motion, land immediately.
+2. Release starts an interruptible flight from the visible pulled position.
+   Use 500 ms through 200 units of travel, then add 2.5 ms per extra unit.
+   Retract to the anchor, then follow the computed path. Allocate time by distance
+   across both segments. With reduced motion, land immediately. Indicate a return
+   to the starting value even when motion is skipped.
 3. On landing, clear the preview and report one commit if the value changed.
    A zero pull or return to the anchor emits no change. Never commit at a bounce.
 4. Escape or pointer cancellation cancels the interaction. A new press during
    flight cancels it and starts from the last commit. Submission during flight
    uses the last committed value. Release capture on release or cancellation.
 
-Keyboard arrows adjust the predicted landing by one step (Right/Up increases).
+Keyboard arrows pull in the pressed direction by 1% of the track per press
+(Left/Down launches toward higher values). Apply the same force and bounces.
+Shift + arrows adjust the predicted landing by one step (Right/Up increases).
 Home and End select the limits. Provide tappable minus and plus controls for
 the same fine adjustment without dragging. Enter, Space or a Launch button
 confirms the preview. Escape or leaving the whole control before launch discards

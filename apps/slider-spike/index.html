@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Slingshot Slider · Bad UI</title>
+    <style>
+      body {
+        font: 16px/1.5 system-ui;
+        color: #191834;
+        background: #f6f5f0;
+        margin: 0;
+      }
+      main {
+        max-width: 880px;
+        margin: 7vh auto;
+        padding: 16px;
+      }
+      header {
+        font: bold 14px monospace;
+        color: #4538db;
+        letter-spacing: 0.1em;
+      }
+      h1 {
+        font-size: clamp(32px, 7vw, 68px);
+        letter-spacing: -0.06em;
+        margin: 16px 0 0;
+        line-height: 1.08;
+      }
+      form,
+      label {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      form {
+        margin: 32px 0;
+        gap: 20px;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 8px 12px;
+        border: 1px solid #c8c5d6;
+        border-radius: 10px;
+        background: white;
+      }
+      article {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+        gap: 18px;
+      }
+      section {
+        padding: clamp(16px, 3vw, 32px);
+        background: white;
+        border-radius: 24px;
+        border: 1px solid #e0dee6;
+      }
+      h2 {
+        margin: 0 0 20px;
+        letter-spacing: -0.04em;
+      }
+      p {
+        color: #535168;
+      }
+      section p {
+        border-top: 1px solid #dedde4;
+        padding-top: 16px;
+        margin: 20px 0 0;
+        font: 14px/1.6 monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>BAD UI / ARCHITECTURE SPIKE</header>
+      <h1>Slingshot Slider</h1>
+      <p>
+        Pull left to shoot right, or down to shoot up. Release to launch.<br />
+        Arrow keys pull the thumb. Shift + arrows or ± adjust the landing. Confirm with Enter or
+        Launch.
+      </p>
+      <form>
+        <label
+          >Force
+          <select id="force">
+            <option>0.25</option>
+            <option>0.5</option>
+            <option selected>1</option>
+            <option>2.5</option>
+            <option>4</option>
+          </select></label
+        >
+        <label
+          >Track
+          <select id="axis">
+            <option>horizontal</option>
+            <option>vertical</option>
+          </select></label
+        >
+        <label><input type="checkbox" /> Disabled</label><button type="reset">Reset both</button>
+      </form>
+      <article>
+        <section>
+          <h2>Vanilla</h2>
+          <vanilla-slider></vanilla-slider>
+          <p></p>
+        </section>
+        <section>
+          <h2>Lit</h2>
+          <lit-slider></lit-slider>
+          <p></p>
+        </section>
+      </article>
+      <p>The host requires at least 60. Only a landing updates the host.</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
