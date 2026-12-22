@@ -17,6 +17,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private position = 50;
     private drag?: { id: number; start: number; length: number; rail: HTMLElement };
     private listeners?: AbortController;
+    private tracking?: AbortController;
 
     get value() {
       return this.committed;
@@ -101,6 +102,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
             this.drag
           )
             return;
+          e.preventDefault();
           this.cancel();
           rail.focus();
           rail.setPointerCapture(e.pointerId);
@@ -111,6 +113,20 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
             start: this.axis(e),
             length: this.vertical ? box.height : box.width,
           };
+          // Capture can be lost while the button is still down. Follow the
+          // same pointer outside the shadow root until it ends or is cancelled.
+          this.tracking = new AbortController();
+          const tracking = { capture: true, signal: this.tracking.signal };
+          window.addEventListener('pointermove', pull, tracking);
+          window.addEventListener('pointerup', finish, tracking);
+          window.addEventListener(
+            'pointercancel',
+            (event) => {
+              if (event.pointerId === this.drag?.id) this.cancel();
+            },
+            tracking,
+          );
+          window.addEventListener('blur', () => this.cancel(), { signal: this.tracking.signal });
         },
         options,
       );
@@ -120,34 +136,14 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         const p = (100 * (this.axis(e) - d.start)) / d.length;
         this.aim(p * this.force, p);
       };
-      root.addEventListener(
-        'pointermove',
-        (e) => {
-          if (e instanceof PointerEvent) pull(e);
-        },
-        options,
-      );
-      root.addEventListener(
-        'pointerup',
-        (e) => {
-          if (!(e instanceof PointerEvent)) return;
-          if (this.drag?.id !== e.pointerId) return;
-          pull(e);
-          if (this.drag) {
-            this.release();
-            this.launch();
-          }
-        },
-        options,
-      );
-      for (const type of ['pointercancel', 'lostpointercapture'] as const)
-        root.addEventListener(
-          type,
-          (e) => {
-            if (e instanceof PointerEvent && this.drag?.id === e.pointerId) this.cancel();
-          },
-          options,
-        );
+      const finish = (e: PointerEvent) => {
+        if (this.drag?.id !== e.pointerId) return;
+        pull(e);
+        if (this.drag) {
+          this.release();
+          this.launch();
+        }
+      };
       root.addEventListener(
         'keydown',
         (e) => {
@@ -203,6 +199,8 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       return this.vertical ? e.clientY : -e.clientX;
     }
     private release() {
+      this.tracking?.abort();
+      this.tracking = undefined;
       const d = this.drag;
       this.drag = undefined;
       if (d?.rail.hasPointerCapture(d.id)) d.rail.releasePointerCapture(d.id);

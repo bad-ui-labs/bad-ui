@@ -183,6 +183,53 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         expect(result).toEqual([action === 'write' ? 10 : 50, null, 0]);
       });
     }
+    test('capture loss during diagonal drag keeps tracking until release', async ({ page }) => {
+      const host = page.locator(tag);
+      const rail = host.getByRole('slider');
+      await rail.evaluate((el) =>
+        el.addEventListener(
+          'gotpointercapture',
+          (event) => {
+            el.releasePointerCapture((event as PointerEvent).pointerId);
+          },
+          { once: true },
+        ),
+      );
+      await pull(page, 10);
+      const box = (await rail.boundingBox())!;
+      await page.mouse.move(box.x + 40, box.y - 35);
+      expect(await host.evaluate((el) => (el as Control).previewValue)).toBe(80);
+      await page.mouse.up();
+      await expect(host).toHaveJSProperty('value', 80);
+    });
+    test('pointercancel discards the pull and ignores late release', async ({ page }) => {
+      const host = page.locator(tag);
+      await host.getByRole('slider').evaluate((el) =>
+        el.addEventListener(
+          'pointerdown',
+          (event) => {
+            el.addEventListener(
+              'pointermove',
+              () => {
+                el.dispatchEvent(
+                  new PointerEvent('pointercancel', {
+                    pointerId: (event as PointerEvent).pointerId,
+                    composed: true,
+                    bubbles: true,
+                  }),
+                );
+              },
+              { once: true },
+            );
+          },
+          { once: true },
+        ),
+      );
+      await pull(page, 20);
+      await page.mouse.up();
+      await expect(host).toHaveJSProperty('previewValue', null);
+      await expect(host).toHaveJSProperty('value', 50);
+    });
     test('disable during capture', async ({ page }) => {
       const host = page.locator(tag);
       await pull(page, 20);
