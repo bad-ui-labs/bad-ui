@@ -5,7 +5,7 @@ for live progress. This roadmap describes outcomes rather than release dates.
 
 ## Current work
 
-**Phase 0 · Project bootstrap** — Reproduce the workspace from a clean clone
+**Phase 0 · Project bootstrap (complete)** — Reproduce the workspace from a clean clone
 and run the same checks locally and in CI.
 
 - [Project constitution](docs/constitution.md) and [baseline requirements](docs/requirements.md)
@@ -15,17 +15,17 @@ and run the same checks locally and in CI.
 - [Continuous integration](https://github.com/bad-ui-labs/bad-ui/issues/8)
 - [Development workflow and repository governance](https://github.com/bad-ui-labs/bad-ui/issues/9)
 
-## Planned next
-
-**Architecture spike** — Prototype one Web Component. Try it in native forms,
+**Architecture spike (in progress)** — Prototype the [Slingshot Slider](docs/specs/slingshot-slider.md). Try it in native forms,
 Angular and React. Record what adapters add and revisit
 [the Angular-first decision](docs/decisions/0002-angular-first.md) with that evidence.
+
+## Planned next
 
 **Storybook** — Set up isolated examples for interaction review once the
 rendering approach is selected.
 
-**Phase 1 · First component** — Choose one interaction, specify its behavior
-and implement it using the selected approach. Document the public API and test it in a real
+**Phase 1 · Slingshot Slider** — Build the first library component using the
+approach selected after the spike. Document the public API and test it in a real
 form, including validation, programmatic updates, reset and disabled state.
 Review the design before extracting shared code.
 

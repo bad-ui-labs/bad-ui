@@ -5,7 +5,8 @@
 Pull away from the desired value and release to launch the thumb. One numeric
 control exercises pointer capture, keyboard input, motion interruption and form
 updates without calendar or text parsing. Use this same experiment for vanilla
-Custom Elements and Lit. The prototype does not select the first release.
+Custom Elements and Lit. Slingshot Slider is the first planned library component.
+The production implementation and API remain open.
 
 ## Shared fixture
 

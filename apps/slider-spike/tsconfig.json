@@ -1,5 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["vite/client"], "skipLibCheck": true },
-  "include": ["*.ts"]
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true,
+    "experimentalDecorators": true
+  },
+  "include": ["*.ts", "angular/*.ts"]
 }

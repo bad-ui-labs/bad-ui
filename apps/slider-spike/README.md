@@ -1,5 +1,7 @@
 # Slingshot Slider comparison
 
+For the Angular integration trial, see [Angular forms and hydration](angular/README.md).
+
 For [issue #22](https://github.com/bad-ui-labs/bad-ui/issues/22), both tags implement
 the [same fixture](../../docs/specs/slingshot-slider.md) and follow the
 [form contract](../../docs/component-contract.md). This private app uses a simulated
