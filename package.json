@@ -2,7 +2,17 @@
   "name": "bad-ui",
   "private": true,
   "packageManager": "pnpm@12.30.1",
-  "nx": {},
+  "nx": {
+    "targets": {
+      "lint": {
+        "command": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'libs/**'",
+        "inputs": [
+          "default",
+          "lintShared"
+        ]
+      }
+    }
+  },
   "scripts": {
     "prepare": "husky",
     "test": "vitest run",
@@ -16,6 +26,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@nx/eslint": "24.1.1",
     "@stylistic/eslint-plugin": "6.1.0",
     "@types/node": "24.19.5",
     "eslint": "10.17.0",

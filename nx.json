@@ -1,7 +1,19 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "plugins": [{ "plugin": "@nx/eslint/plugin", "options": { "cwd": "workspaceRoot" } }],
+  "namedInputs": {
+    "lintShared": [
+      "{workspaceRoot}/eslint.config.mjs",
+      "{workspaceRoot}/tools/eslint/**/*",
+      "{workspaceRoot}/tsconfig.base.json"
+    ]
+  },
   "targetDefaults": {
-    "lint": { "cache": true },
+    "lint": {
+      "cache": true,
+      "inputs": ["...", "lintShared"],
+      "options": { "args": ["--max-warnings=0"] }
+    },
     "test": { "cache": true },
     "test:types": { "cache": true },
     "build": { "cache": true, "dependsOn": ["^build"] }

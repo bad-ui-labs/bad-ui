@@ -42,19 +42,24 @@ For example, the PR for this workflow can include the following passage.
 
 ## Verify locally
 
-Run the full checks from the root. CI lints the entire workspace on every PR,
-including apps without a project-level lint target.
+Run the full checks from the root.
 
 ```sh
 pnpm format:check
-pnpm lint
-pnpm exec nx run-many -t test:types test build --output-style=static
+pnpm exec nx run-many -t lint test:types test build --output-style=static
 git diff --cached --check
 ```
 
 On a PR, [CI](.github/workflows/ci.yml) checks formatting across the workspace
-and runs the remaining Nx targets for affected projects. Pushes to main and manual runs
+and runs Nx targets for affected projects. Pushes to main and manual runs
 check all projects. Investigate failures before retrying.
+
+The `@nx/eslint` plugin infers lint targets for projects under `apps` and
+`libs`. The root target covers the remaining files. Use `pnpm lint` for a
+direct, uncached workspace check. Keep shared rules under `tools/eslint/`.
+The `lintShared` input in [nx.json](nx.json) includes these rules, the flat
+config and the base tsconfig in each lint cache key. When adding a project,
+check that `pnpm exec nx show projects --with-target=lint` includes it.
 
 ### Class layout and Angular APIs
 
