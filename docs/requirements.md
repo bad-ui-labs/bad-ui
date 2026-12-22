@@ -11,6 +11,9 @@ submission for a button that only triggers an action. Keep IDs stable.
 
 ## Functional requirements
 
+See the [draft form control contract](component-contract.md) for interaction
+semantics and shared verification scenarios.
+
 | ID     | Required behavior                                                                                                             | Verification example                                                                                                                                                   |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | FR-001 | By default, users can deliberately reach every valid result in a finite sequence of actions without waiting for a lucky draw. | Select each digit from 0 to 9 on demand, then enter a predetermined number with repeated digits. If randomness is present, repeat with consistently unfavorable draws. |
