@@ -13,6 +13,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private locked = false;
     private frame = 0;
     private travel = 0;
+    private returned = false;
     private position = 50;
     private drag?: { id: number; start: number; length: number; rail: HTMLElement };
     private listeners?: AbortController;
@@ -76,7 +77,14 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         ]
           .filter(Boolean)
           .join('  '),
-        label: `Preview: ${this.prediction ?? '—'}`,
+        label: this.returned
+          ? `Back at ${this.value}`
+          : `Preview: ${this.prediction ?? '—'}` +
+            (this.travel && this.prediction === this.value
+              ? Math.abs(this.travel) === 200
+                ? ' (limit, returns to start)'
+                : ' (returns to start)'
+              : ''),
       };
     }
     protected connect() {
@@ -114,9 +122,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         const d = this.drag;
         if (!d || d.id !== e.pointerId) return;
         const p = (100 * (this.axis(e) - d.start)) / d.length;
-        this.position = limit(this.value - p);
-        this.travel = Math.max(-200, Math.min(200, p * this.force));
-        this.predict(Math.round(reflect(this.value + this.travel)));
+        this.aim(p * this.force, p);
       };
       root.addEventListener(
         'pointermove',
@@ -168,7 +174,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
             ].includes(e.key)
           ) {
             e.preventDefault();
-            this.action(e.key);
+            this.action(e.key, e.shiftKey);
           }
         },
         options,
@@ -177,7 +183,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         'click',
         (e) => {
           const key = (e.target as HTMLElement).dataset.key;
-          if (key) this.action(key);
+          if (key) this.action(key, true);
         },
         options,
       );
@@ -215,6 +221,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       if (changed && this.isConnected) this.notify('preview-change', next);
     }
     private cancel() {
+      this.returned = false;
       cancelAnimationFrame(this.frame);
       this.frame = 0;
       this.travel = 0;
@@ -222,31 +229,53 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.release();
       this.predict(null);
     }
-    private action(key: string) {
+    private aim(travel: number, pull = travel / this.force) {
+      this.returned = false;
+      this.position = limit(this.value - pull);
+      this.travel = Math.max(-200, Math.min(200, travel));
+      this.predict(Math.round(reflect(this.value + this.travel)));
+    }
+    private action(key: string, precise: boolean) {
       if (this.disabled || this.readOnly || this.frame || this.drag) return;
       if (key === 'Enter' || key === ' ') {
         this.launch();
         return;
       }
       const step = key === 'ArrowUp' || key === 'ArrowRight' ? 1 : -1;
+      if (!precise && key.startsWith('Arrow')) {
+        this.aim(this.travel - step * this.force);
+        return;
+      }
       const target =
         key === 'Home' ? 0 : key === 'End' ? 100 : limit((this.prediction ?? this.value) + step);
-      this.travel = target - this.value;
-      this.predict(target);
+      this.aim(target - this.value);
     }
     private launch() {
       const target = this.prediction;
       if (target === null) return;
       const start = performance.now();
+      const from = this.position;
+      const stretch = Math.abs(this.value - from);
+      const distance = stretch + Math.abs(this.travel);
       const tick = (now: number) => {
         const progress = Math.max(0, (now - start) / 500);
         if (progress >= 1) {
           const changed = this.value !== target;
+          const returned = !changed && this.travel !== 0;
           this.value = target;
+          if (returned) {
+            this.returned = true;
+            this.refresh();
+          }
           if (changed) this.notify('change', target);
           return;
         }
-        this.position = reflect(this.value + this.travel * progress);
+        // Spend the first part of the flight retracting the band.
+        const covered = distance * progress;
+        this.position =
+          covered < stretch
+            ? from + Math.sign(this.value - from) * covered
+            : reflect(this.value + Math.sign(this.travel) * (covered - stretch));
         this.frame = requestAnimationFrame(tick);
         this.refresh();
       };

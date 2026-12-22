@@ -15,7 +15,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         parent.prepend(el);
       });
       await host.getByRole('slider').press('ArrowRight');
-      await expect(host).toHaveJSProperty('previewValue', 51);
+      await expect(host).toHaveJSProperty('previewValue', 49);
       await host.getByRole('slider').press('Escape');
       await expect(host).toHaveJSProperty('previewValue', null);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -38,6 +38,32 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
     }
     for (const vertical of [false, true]) {
       test(
+        'FR-002 continuous release and keyboard pull ' + (vertical ? 'vertical' : 'horizontal'),
+        async ({ page }) => {
+          const host = page.locator(tag);
+          const rail = host.getByRole('slider');
+          if (vertical) await page.selectOption('#axis', 'vertical');
+          await page.selectOption('#force', '4');
+          await rail.press(vertical ? 'ArrowDown' : 'ArrowLeft');
+          await expect(rail).toHaveCSS('--pos', '49%');
+          await expect(host).toHaveJSProperty('previewValue', 54);
+          await rail.press('Escape');
+          await page.clock.install();
+          await page.clock.pauseAt(new Date(Date.now() + 2000));
+          await pull(page, 20, vertical);
+          await page.mouse.up();
+          await expect(rail).toHaveCSS('--pos', '30%');
+          await page.clock.runFor(64);
+          const position = await rail.evaluate((el) =>
+            parseFloat(getComputedStyle(el).getPropertyValue('--pos')),
+          );
+          expect(position).toBeGreaterThan(30);
+          expect(position).toBeLessThan(50);
+          await page.clock.runFor(500);
+          await expect(host).toHaveJSProperty('value', 70);
+        },
+      );
+      test(
         'FR-001–002 reflection and commits ' + (vertical ? 'vertical' : 'horizontal'),
         async ({ page }) => {
           await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -58,10 +84,12 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
             await page.selectOption('#force', String(force));
             await pull(page, p, vertical);
             await expect(host).toHaveJSProperty('previewValue', target);
+            if (p === 60) await expect(host.locator('output')).toContainText('limit');
             await expect(host).toHaveJSProperty('value', 50);
             await page.mouse.up();
             await expect(host).toHaveJSProperty('value', target);
             await expect(host).toHaveJSProperty('previewValue', null);
+            if (p === 60) await expect(host.locator('output')).toHaveText('Back at 50');
             await expect(host.locator('..').locator('p')).toContainText(
               target === 50 ? '0 commits' : '1 commits',
             );
@@ -117,6 +145,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await page.mouse.up();
       await expect(host).toHaveJSProperty('previewValue', null);
       await expect(host.getByRole('slider')).toHaveAttribute('tabindex', '-1');
+      await expect(host.getByRole('slider')).toHaveCSS('cursor', 'not-allowed');
     });
     test('NFR-002, NFR-006 touch, narrow layout and keyboard', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
@@ -138,7 +167,9 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
           const s = el as Control;
           const rail = s.shadowRoot!.querySelector('[role=slider]')!;
           const press = (key: string) =>
-            rail.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            rail.dispatchEvent(
+              new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true }),
+            );
           return Array.from({ length: 101 }, (_, i) => {
             press(i ? 'ArrowRight' : 'Home');
             press('Enter');

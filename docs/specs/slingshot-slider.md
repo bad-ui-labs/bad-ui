@@ -60,15 +60,19 @@ even when its predicted value is known.
 
 1. Press captures the current value. During pull, update `previewValue` when
    the predicted step changes. Keep `value` and the form at the anchor.
-2. Release starts a 500 ms interruptible flight from the anchor along the
-   computed path. Use elapsed time. With reduced motion, land immediately.
+2. Release starts a 500 ms interruptible flight from the visible pulled position.
+   Retract to the anchor, then follow the computed path. Allocate time by distance
+   across both segments. With reduced motion, land immediately. Indicate a return
+   to the starting value even when motion is skipped.
 3. On landing, clear the preview and report one commit if the value changed.
    A zero pull or return to the anchor emits no change. Never commit at a bounce.
 4. Escape or pointer cancellation cancels the interaction. A new press during
    flight cancels it and starts from the last commit. Submission during flight
    uses the last committed value. Release capture on release or cancellation.
 
-Keyboard arrows adjust the predicted landing by one step (Right/Up increases).
+Keyboard arrows pull in the pressed direction by 1% of the track per press
+(Left/Down launches toward higher values). Apply the same force and bounces.
+Shift + arrows adjust the predicted landing by one step (Right/Up increases).
 Home and End select the limits. Provide tappable minus and plus controls for
 the same fine adjustment without dragging. Enter, Space or a Launch button
 confirms the preview. Escape or leaving the whole control before launch discards

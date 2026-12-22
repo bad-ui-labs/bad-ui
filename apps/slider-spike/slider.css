@@ -20,6 +20,11 @@ div {
 div:active {
   cursor: grabbing;
 }
+div[aria-disabled='true'],
+div[aria-readonly='true'] {
+  cursor: not-allowed;
+  touch-action: auto;
+}
 div:before,
 i,
 b,
