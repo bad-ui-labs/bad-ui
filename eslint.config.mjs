@@ -4,12 +4,27 @@ import tseslint from 'typescript-eslint';
 import stylistic from '@stylistic/eslint-plugin';
 import angularMembers from './tools/eslint/angular-members.mjs';
 
+const testStatement = {
+  selector:
+    'ExpressionStatement[expression.type="CallExpression"]:matches(' +
+    '[expression.callee.name="test"],' +
+    '[expression.callee.object.name="test"][expression.callee.property.name=/^(only|skip|describe|todo|concurrent)$/],' +
+    '[expression.callee.callee.object.name="test"][expression.callee.callee.property.name="each"])',
+};
+
 export default defineConfig(
   globalIgnores(['**/dist/**', '**/coverage/**', '**/.nx/**', '**/.angular/**']),
   js.configs.recommended,
   {
     plugins: { '@stylistic': stylistic },
     rules: {
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: 'import', next: '*' },
+        { blankLine: 'any', prev: 'import', next: 'import' },
+        { blankLine: 'always', prev: '*', next: testStatement },
+        { blankLine: 'always', prev: testStatement, next: '*' },
+      ],
       '@stylistic/lines-between-class-members': [
         'error',
         {

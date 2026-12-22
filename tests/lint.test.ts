@@ -21,6 +21,7 @@ async function angularErrors(fields: string[]) {
     `
  import * as ng from '@angular/core';
  import { Component as UI, viewChild as query, ViewChild as Legacy } from '@angular/core';
+
  @UI({})
  export class Example {
    ${fields.join('\n\n')}
@@ -67,6 +68,7 @@ test('typed lint distinguishes deprecated Signal Forms overloads', async () => {
     `
  import {disabled,readonly as readOnlyRule,form} from '@angular/forms/signals';
  import {signal} from '@angular/core';
+
  form(signal(50),path=>{
    disabled(path,()=>true);
    readOnlyRule(path,()=>true);
@@ -80,4 +82,33 @@ test('typed lint distinguishes deprecated Signal Forms overloads', async () => {
     '@typescript-eslint/no-deprecated',
     '@typescript-eslint/no-deprecated',
   ]);
+});
+
+test('separates the last import and nested test declarations from adjacent statements', async () => {
+  const expected = `import 'setup';
+import { test } from 'vitest';
+
+test.describe('group', () => {
+  const run = () => {};
+
+  test('first', run);
+
+  test.skip('second', run);
+
+  run();
+});
+
+export {};`;
+  const input = expected.replaceAll('\n\n', '\n');
+  const [fixed] = await new ESLint({ fix: true }).lintText(input, { filePath });
+  expect(fixed.output).toBe(expected);
+  expect(fixed.errorCount).toBe(0);
+});
+
+test('separates imports in ordinary JavaScript files without spacing unrelated calls', async () => {
+  const [fixed] = await new ESLint({ fix: true }).lintText(
+    "import run from './run.mjs';\nrun();\nrun();",
+    { filePath: 'example.mjs' },
+  );
+  expect(fixed.output).toBe("import run from './run.mjs';\n\nrun();\nrun();");
 });

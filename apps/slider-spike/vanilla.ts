@@ -1,5 +1,6 @@
 import { slider } from './slider';
 import css from './slider.css?inline';
+
 class VanillaSlider extends slider(HTMLElement) {
   private root = this.attachShadow({ mode: 'open' });
 

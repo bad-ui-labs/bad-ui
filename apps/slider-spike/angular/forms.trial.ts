@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+
 test('SSR and hydration reuse the five hosts', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -15,7 +16,9 @@ test('SSR and hydration reuse the five hosts', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-reused', 'true');
   await expect(page.getByRole('slider')).toHaveCount(5);
 });
+
 const signals = ['Signal Forms + CVA', 'Signal Forms + FormValueControl'];
+
 test('Signal Forms fields commit independently', async ({ page }) => {
   await page.goto('/angular');
   const [cva, native] = signals.map((name) => page.locator('section').filter({ hasText: name }));
@@ -25,6 +28,7 @@ test('Signal Forms fields commit independently', async ({ page }) => {
   await expect(native.locator(':scope > output')).toContainText('100 · valid');
   await expect(cva.locator(':scope > output')).toHaveText('50 · invalid · untouched');
 });
+
 for (const name of signals) {
   test(name + ' read-only keeps focus and rejects editing', async ({ page }) => {
     await page.goto('/angular');
@@ -56,6 +60,7 @@ for (const name of ['Direct binding', 'Reactive Forms', 'Template-driven', ...si
     await page.waitForTimeout(550);
     expect(await host.evaluate((el) => (el as HTMLElement & { value: number }).value)).toBe(50);
   });
+
   test(name + ' FR-002–008 model, touch, validation and reset', async ({ page }) => {
     await page.goto('/angular');
     await expect(page.locator('body')).toHaveAttribute('data-reused', 'true');

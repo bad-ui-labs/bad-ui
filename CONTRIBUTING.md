@@ -61,9 +61,10 @@ The `lintShared` input in [nx.json](nx.json) includes these rules, the flat
 config and the base tsconfig in each lint cache key. When adding a project,
 check that `pnpm exec nx show projects --with-target=lint` includes it.
 
-### Class layout and Angular APIs
+### Spacing, class layout and Angular APIs
 
-Leave a blank line around methods and constructors. ESLint can fix spacing
+Leave a blank line after the last import and around test declarations, methods
+and constructors. This includes nested tests. ESLint can fix spacing
 with `pnpm exec eslint --fix <file>`. Review field dependencies before
 reordering declarations. ESLint reports the offending pair without moving it.
 

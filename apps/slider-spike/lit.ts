@@ -1,6 +1,7 @@
 import { LitElement, html, unsafeCSS } from 'lit';
 import { slider } from './slider';
 import css from './slider.css?inline';
+
 class LitSlider extends slider(LitElement) {
   static override styles = unsafeCSS(css);
 

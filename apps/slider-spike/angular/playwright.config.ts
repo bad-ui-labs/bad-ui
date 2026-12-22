@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+
 const baseURL = 'http://127.0.0.1:4175';
 export default defineConfig({
   testMatch: '**/*.trial.ts',
