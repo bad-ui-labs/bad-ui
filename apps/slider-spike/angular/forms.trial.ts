@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-test('SSR and hydration reuse the four hosts', async ({ page }) => {
+test('SSR and hydration reuse the five hosts', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (msg) => {
@@ -8,14 +8,43 @@ test('SSR and hydration reuse the four hosts', async ({ page }) => {
   });
   const response = await page.goto('/angular');
   const html = await response!.text();
-  expect(html.match(/<lit-slider/g)?.length, html.slice(0, 600)).toBe(4);
+  expect(html.match(/<lit-slider/g)?.length, html.slice(0, 600)).toBe(5);
   expect(html).toContain('ngh=');
   await page.waitForSelector('body[data-reused]', { timeout: 8000 }).catch(() => {});
   expect(errors).toEqual([]);
   await expect(page.locator('body')).toHaveAttribute('data-reused', 'true');
-  await expect(page.getByRole('slider')).toHaveCount(4);
+  await expect(page.getByRole('slider')).toHaveCount(5);
 });
-for (const name of ['Direct binding', 'Reactive Forms', 'Template-driven', 'Signal Forms']) {
+const signals = ['Signal Forms + CVA', 'Signal Forms + FormValueControl'];
+test('Signal Forms fields commit independently', async ({ page }) => {
+  await page.goto('/angular');
+  const [cva, native] = signals.map((name) => page.locator('section').filter({ hasText: name }));
+  await expect(native.locator('signal-slider > lit-slider')).toHaveCount(1);
+  await native.getByRole('slider').press('End');
+  await native.getByRole('slider').press('Enter');
+  await expect(native.locator(':scope > output')).toContainText('100 · valid');
+  await expect(cva.locator(':scope > output')).toHaveText('50 · invalid · untouched');
+});
+for (const name of signals) {
+  test(name + ' read-only keeps focus and rejects editing', async ({ page }) => {
+    await page.goto('/angular');
+    const host = page.locator('section').filter({ hasText: name }).locator('lit-slider');
+    const rail = host.getByRole('slider');
+    await page.getByText('Signal Forms: Read only').click();
+    await expect(rail).toHaveAttribute('aria-readonly', 'true');
+    await rail.focus();
+    await expect(rail).toBeFocused();
+    await rail.press('End');
+    await expect(host).toHaveJSProperty('previewValue', null);
+    await page.getByText('Write 75').click();
+    await expect(host).toHaveJSProperty('value', 75);
+    await page.getByText('Signal Forms: Allow edits').click();
+    await expect(rail).toHaveAttribute('aria-readonly', 'false');
+    await rail.press('Home');
+    await expect(host).toHaveJSProperty('previewValue', 0);
+  });
+}
+for (const name of ['Direct binding', 'Reactive Forms', 'Template-driven', ...signals]) {
   test(name + ' FR-005 reset with unchanged value cancels flight', async ({ page }) => {
     await page.goto('/angular');
     const host = page.locator('section').filter({ hasText: name }).locator('lit-slider');
