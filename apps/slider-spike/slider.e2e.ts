@@ -1,0 +1,152 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { Control } from './vanilla';
+for (const tag of ['vanilla-slider', 'lit-slider']) {
+  test.describe(tag, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/');
+      await page.locator(tag).getByRole('slider').waitFor();
+    });
+    test('reconnect at 200% CSS zoom without duplicate listeners', async ({ page }) => {
+      const host = page.locator(tag);
+      await host.evaluate((el) => {
+        document.body.style.zoom = '2';
+        const parent = el.parentElement!;
+        el.remove();
+        parent.prepend(el);
+      });
+      await host.getByRole('slider').press('ArrowRight');
+      await expect(host).toHaveJSProperty('previewValue', 51);
+      await host.getByRole('slider').press('Escape');
+      await expect(host).toHaveJSProperty('previewValue', null);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    });
+    async function pull(page: Page, p: number, vertical = false) {
+      const rail = page.locator(tag).getByRole('slider');
+      // Leave 14px on each side for the thumb at the extremes.
+      await page.locator(tag).evaluate((el) => {
+        (el as HTMLElement).style.width = '228px';
+      });
+      const box = (await rail.boundingBox())!;
+      expect(vertical ? box.height : box.width).toBe(200);
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - (vertical ? 0 : 2 * p), y + (vertical ? 2 * p : 0));
+    }
+    for (const vertical of [false, true]) {
+      test(
+        'FR-001–002 reflection and commits ' + (vertical ? 'vertical' : 'horizontal'),
+        async ({ page }) => {
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          const host = page.locator(tag);
+          if (vertical) await page.selectOption('#axis', 'vertical');
+          for (const [force, p, target] of [
+            [0.5, 20, 60],
+            [1, 20, 70],
+            [2.5, 20, 100],
+            [4, 20, 70],
+            [4, 45, 30],
+            [4, -20, 30],
+            [4, 60, 50],
+            [1, 0, 50],
+          ]) {
+            await page.getByText('Reset both').click();
+            if (vertical) await page.selectOption('#axis', 'vertical');
+            await page.selectOption('#force', String(force));
+            await pull(page, p, vertical);
+            await expect(host).toHaveJSProperty('previewValue', target);
+            await expect(host).toHaveJSProperty('value', 50);
+            await page.mouse.up();
+            await expect(host).toHaveJSProperty('value', target);
+            await expect(host).toHaveJSProperty('previewValue', null);
+            await expect(host.locator('..').locator('p')).toContainText(
+              target === 50 ? '0 commits' : '1 commits',
+            );
+          }
+        },
+      );
+    }
+    test('FR-006–007 pending validation and focus boundary', async ({ page }) => {
+      const host = page.locator(tag),
+        status = host.locator('..').locator('p');
+      await pull(page, 20);
+      await page.mouse.up();
+      await expect(status).toContainText('50 · invalid · 0 commits · untouched');
+      await expect(status).toContainText('70 · valid · 1 commits');
+      await host.getByRole('slider').press('ArrowRight');
+      await host.getByText('Launch').focus();
+      await expect(status).toContainText('untouched');
+      await page.locator('#axis').focus();
+      await expect(status).toContainText('· touched');
+      await expect(host).toHaveJSProperty('previewValue', null);
+    });
+    for (const action of ['write', 'reset', 'disable', 'remove', 'escape']) {
+      test('FR-003–005, FR-008, NFR-003 cancel ' + action, async ({ page }) => {
+        const host = page.locator(tag);
+        await pull(page, 20);
+        await page.mouse.up();
+        await page.waitForTimeout(250);
+        await expect(host).toHaveJSProperty('previewValue', 70);
+        const result = await host.evaluate(async (el, action) => {
+          const s = el as Control;
+          let changes = 0;
+          s.addEventListener('change', () => changes++);
+          if (action === 'write') s.value = 10;
+          if (action === 'reset') s.reset();
+          if (action === 'disable') s.disabled = true;
+          if (action === 'remove') s.remove();
+          if (action === 'escape')
+            s.shadowRoot!.activeElement!.dispatchEvent(
+              new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+            );
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          return [s.value, s.previewValue, changes];
+        }, action);
+        expect(result).toEqual([action === 'write' ? 10 : 50, null, 0]);
+      });
+    }
+    test('disable during capture', async ({ page }) => {
+      const host = page.locator(tag);
+      await pull(page, 20);
+      await host.evaluate((el) => {
+        (el as Control).disabled = true;
+      });
+      await page.mouse.up();
+      await expect(host).toHaveJSProperty('previewValue', null);
+      await expect(host.getByRole('slider')).toHaveAttribute('tabindex', '-1');
+    });
+    test('NFR-002, NFR-006 touch, narrow layout and keyboard', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const host = page.locator(tag);
+      await host.getByLabel('Increase').tap();
+      await host.getByText('Launch').tap();
+      await expect(host).toHaveJSProperty('value', 51);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        360,
+      );
+      const rail = host.getByRole('slider');
+      await rail.press('End');
+      await rail.press('Space');
+      await expect(rail).toHaveAttribute('aria-valuenow', '100');
+      for (const force of ['0.25', '0.5', '1', '2.5', '4']) {
+        await page.selectOption('#force', force);
+        const steps = await host.evaluate((el) => {
+          const s = el as Control;
+          const rail = s.shadowRoot!.querySelector('[role=slider]')!;
+          const press = (key: string) =>
+            rail.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+          return Array.from({ length: 101 }, (_, i) => {
+            press(i ? 'ArrowRight' : 'Home');
+            press('Enter');
+            return s.value;
+          });
+        });
+        expect(steps).toEqual(Array.from({ length: 101 }, (_, i) => i));
+      }
+    });
+  });
+}
