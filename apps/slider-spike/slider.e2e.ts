@@ -36,6 +36,49 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await page.mouse.down();
       await page.mouse.move(x - (vertical ? 0 : 2 * p), y + (vertical ? 2 * p : 0));
     }
+    test('reset settings match the controls', async ({ page }) => {
+      await page.selectOption('#force', '4');
+      await page.selectOption('#axis', 'vertical');
+      await page.getByText('Reset both').click();
+      await expect(page.locator('#force')).toHaveValue('1');
+      const host = page.locator(tag);
+      expect(await host.evaluate((el) => (el as Control).forceMultiplier)).toBe(1);
+      await expect(host).toHaveJSProperty('orientation', 'horizontal');
+    });
+    test('repeated pulls at low force', async ({ page }) => {
+      const host = page.locator(tag);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const force of [1, 0.5]) {
+        await page.selectOption('#force', String(force));
+        for (let i = 0; i < 20; i++) {
+          await pull(page, i % 2 ? -20 : 20);
+          await page.mouse.up();
+          expect(await host.evaluate((el) => (el as Control).value)).toBe(
+            i % 2 ? 50 : 50 + 20 * force,
+          );
+        }
+      }
+    });
+    test('FR-002 release outside the track preserves the prediction', async ({ page }) => {
+      const host = page.locator(tag);
+      for (const [force, target] of [
+        [0.5, 95],
+        [1, 60],
+        [4, 10],
+      ]) {
+        await page.getByText('Reset both').click();
+        await page.selectOption('#force', String(force));
+        await pull(page, 90);
+        await expect(host).toHaveJSProperty('previewValue', target);
+        await page.mouse.up();
+        if (force === 4) {
+          await page.waitForTimeout(500);
+          expect(await host.evaluate((el) => (el as Control).value)).toBe(50);
+        }
+        await expect(host).toHaveJSProperty('value', target);
+        await expect(host).toHaveJSProperty('previewValue', null);
+      }
+    });
     for (const vertical of [false, true]) {
       test(
         'FR-002 continuous release and keyboard pull ' + (vertical ? 'vertical' : 'horizontal'),
@@ -76,7 +119,11 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
             [4, 20, 70],
             [4, 45, 30],
             [4, -20, 30],
-            [4, 60, 50],
+            [4, 50, 50],
+            [4, 60, 90],
+            [4, -60, 10],
+            [4, 90, 10],
+            [4, -90, 90],
             [1, 0, 50],
           ]) {
             await page.getByText('Reset both').click();
@@ -84,12 +131,12 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
             await page.selectOption('#force', String(force));
             await pull(page, p, vertical);
             await expect(host).toHaveJSProperty('previewValue', target);
-            if (p === 60) await expect(host.locator('output')).toContainText('limit');
+            if (p === 50) await expect(host.locator('output')).toContainText('returns to start');
             await expect(host).toHaveJSProperty('value', 50);
             await page.mouse.up();
             await expect(host).toHaveJSProperty('value', target);
             await expect(host).toHaveJSProperty('previewValue', null);
-            if (p === 60) await expect(host.locator('output')).toHaveText('Back at 50');
+            if (p === 50) await expect(host.locator('output')).toHaveText('Back at 50');
             await expect(host.locator('..').locator('p')).toContainText(
               target === 50 ? '0 commits' : '1 commits',
             );

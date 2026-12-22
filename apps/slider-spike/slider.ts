@@ -80,11 +80,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         label: this.returned
           ? `Back at ${this.value}`
           : `Preview: ${this.prediction ?? '—'}` +
-            (this.travel && this.prediction === this.value
-              ? Math.abs(this.travel) === 200
-                ? ' (limit, returns to start)'
-                : ' (returns to start)'
-              : ''),
+            (this.travel && this.prediction === this.value ? ' (returns to start)' : ''),
       };
     }
     protected connect() {
@@ -232,7 +228,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private aim(travel: number, pull = travel / this.force) {
       this.returned = false;
       this.position = limit(this.value - pull);
-      this.travel = Math.max(-200, Math.min(200, travel));
+      this.travel = travel;
       this.predict(Math.round(reflect(this.value + this.travel)));
     }
     private action(key: string, precise: boolean) {
@@ -257,8 +253,9 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       const from = this.position;
       const stretch = Math.abs(this.value - from);
       const distance = stretch + Math.abs(this.travel);
+      const duration = Math.max(500, Math.abs(this.travel) * 2.5);
       const tick = (now: number) => {
-        const progress = Math.max(0, (now - start) / 500);
+        const progress = Math.max(0, (now - start) / duration);
         if (progress >= 1) {
           const changed = this.value !== target;
           const returned = !changed && this.travel !== 0;
@@ -281,7 +278,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       };
       tick(
         !this.travel || matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? start + 500
+          ? start + duration
           : start,
       );
     }

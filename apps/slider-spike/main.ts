@@ -28,16 +28,17 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
     control.disabled = form.querySelector('input')!.checked;
   };
   form.addEventListener('change', configure);
-  form.addEventListener('reset', () =>
-    queueMicrotask(() => {
-      configure();
-      control.reset();
-      value = control.value;
-      changes = 0;
-      touched = false;
-      show();
-    }),
-  );
+  form.addEventListener('reset', () => {
+    // The reset event fires before the browser restores the form fields.
+    control.forceMultiplier = 1;
+    control.orientation = 'horizontal';
+    control.disabled = false;
+    control.reset();
+    value = control.value;
+    changes = 0;
+    touched = false;
+    show();
+  });
   configure();
   show();
 }
