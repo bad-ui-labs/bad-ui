@@ -122,32 +122,28 @@ class Minimum {}
 export class App {
   raw = 50;
   left = false;
-  locked = signal(false);
-  reactive = new FormControl(50, { nonNullable: true, validators: Validators.min(60) });
+  readonly locked = signal(false);
+  readonly reactive = new FormControl(50, { nonNullable: true, validators: Validators.min(60) });
   classic = 50;
-  amount = signal(50);
-  nativeAmount = signal(50);
-  viewOnly = signal(false);
-  field = this.createField(this.amount);
-  nativeField = this.createField(this.nativeAmount);
-  private createField(amount: typeof this.amount) {
-    return form(amount, (path) => {
-      min(path, 60);
-      disabled(path, () => this.locked());
-      readOnlyRule(path, () => this.viewOnly());
-    });
-  }
+  readonly amount = signal(50);
+  readonly nativeAmount = signal(50);
+  readonly viewOnly = signal(false);
+  readonly field = this.createField(this.amount);
+  readonly nativeField = this.createField(this.nativeAmount);
+
   write() {
     this.raw = this.classic = 75;
     this.reactive.setValue(75);
     this.amount.set(75);
     this.nativeAmount.set(75);
   }
+
   toggle() {
     this.locked.update((v) => !v);
     if (this.locked()) this.reactive.disable();
     else this.reactive.enable();
   }
+
   reset(model: NgModel) {
     this.raw = this.classic = 50;
     this.left = false;
@@ -155,5 +151,13 @@ export class App {
     model.reset(50);
     this.field().reset(50);
     this.nativeField().reset(50);
+  }
+
+  private createField(amount: typeof this.amount) {
+    return form(amount, (path) => {
+      min(path, 60);
+      disabled(path, { when: () => this.locked() });
+      readOnlyRule(path, { when: () => this.viewOnly() });
+    });
   }
 }

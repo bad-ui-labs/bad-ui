@@ -2,6 +2,7 @@ import { slider } from './slider';
 import css from './slider.css?inline';
 class VanillaSlider extends slider(HTMLElement) {
   private root = this.attachShadow({ mode: 'open' });
+
   constructor() {
     super();
     this.root.innerHTML = `<style>${css}</style>
@@ -15,12 +16,15 @@ class VanillaSlider extends slider(HTMLElement) {
  <button data-key="ArrowRight" aria-label="Increase">+</button></footer>
  </section>`;
   }
+
   connectedCallback() {
     this.connect();
   }
+
   disconnectedCallback() {
     this.disconnect();
   }
+
   protected override refresh() {
     const v = this.view;
     const rail = this.root.querySelector<HTMLElement>('[role=slider]')!;

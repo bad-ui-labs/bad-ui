@@ -42,17 +42,44 @@ For example, the PR for this workflow can include the following passage.
 
 ## Verify locally
 
-Run the full checks from the root. Nx runs only targets that exist.
+Run the full checks from the root. CI lints the entire workspace on every PR,
+including apps without a project-level lint target.
 
 ```sh
 pnpm format:check
-pnpm exec nx run-many -t lint test:types test build --output-style=static
+pnpm lint
+pnpm exec nx run-many -t test:types test build --output-style=static
 git diff --cached --check
 ```
 
 On a PR, [CI](.github/workflows/ci.yml) checks formatting across the workspace
-and runs Nx targets for affected projects. Pushes to main and manual runs
+and runs the remaining Nx targets for affected projects. Pushes to main and manual runs
 check all projects. Investigate failures before retrying.
+
+### Class layout and Angular APIs
+
+Leave a blank line around methods and constructors. ESLint can fix spacing
+with `pnpm exec eslint --fix <file>`. Review field dependencies before
+reordering declarations. ESLint reports the offending pair without moving it.
+
+Following the [Angular style guide](https://angular.dev/style-guide), group
+Angular properties at the top. This project uses the following order:
+
+1. Dependencies acquired with `inject()`
+2. Inputs, models and outputs
+3. View queries
+4. Content queries
+5. Remaining fields
+6. Getters and setters
+7. Constructor
+8. Angular lifecycle hooks
+9. Public and protected methods
+10. Private methods
+
+Use signal-based inputs, outputs and queries. Angular classes must use
+`viewChild()` or `viewChild.required()` in place of `@ViewChild`, for example.
+Typed linting checks deprecated signatures in apps and libraries, including
+Signal Forms rules such as `disabled(path, { when: () => locked() })`.
 
 ## Review and merge
 

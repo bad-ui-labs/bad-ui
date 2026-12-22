@@ -47,9 +47,9 @@ to verify that the other field stays unchanged.
 | Commit and touch | Call registered callbacks on change and focus-exit.                                      | Set the model on change and emit touch on focus-exit.                                                          |
 | Read-only        | The host explicitly binds the field state to the element property.                       | The wrapper forwards the readonly input supplied by Angular.                                                   |
 | Reset            | writeValue cancels pending motion.                                                       | reset explicitly writes the model to cancel motion even when the binding is unchanged.                         |
-| Scope            | 30 lines for three form styles.                                                          | 34 lines for Signal Forms and an extra host element.                                                           |
+| Scope            | One directive for three form styles.                                                     | One component for Signal Forms with an extra host element.                                                     |
 
-Line counts include imports and formatting. The [Vite setup](vite.config.ts)
+The [Vite setup](vite.config.ts)
 also runs Angular's JIT transform for the wrapper's model, input and output
 metadata. The compiler CLI is a development dependency of this fixture.
 

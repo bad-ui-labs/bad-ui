@@ -3,17 +3,21 @@ import { slider } from './slider';
 import css from './slider.css?inline';
 class LitSlider extends slider(LitElement) {
   static override styles = unsafeCSS(css);
+
   override connectedCallback() {
     super.connectedCallback();
     this.connect();
   }
+
   override disconnectedCallback() {
     this.disconnect();
     super.disconnectedCallback();
   }
+
   protected override refresh() {
     this.requestUpdate();
   }
+
   protected override render() {
     const v = this.view;
     const blocked = this.disabled || this.readOnly;
