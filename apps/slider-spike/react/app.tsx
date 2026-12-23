@@ -1,0 +1,99 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useController, useForm } from 'react-hook-form';
+import type { LitSlider } from '../lit';
+import { Slider, useSliderEvents } from './slider';
+
+const initial = 35;
+
+function Direct({ controlled }: { controlled: boolean }) {
+  const host = useRef<LitSlider>(null);
+  const [value, setValue] = useState(initial);
+  const [touched, setTouched] = useState(false);
+  useLayoutEffect(() => {
+    host.current!.value = initial;
+  }, []);
+  useSliderEvents(host, setValue, () => setTouched(true));
+
+  function write(n: number) {
+    // React skips equal prop writes, even when reset needs to cancel a launch.
+    if (!controlled || host.current!.value === n) host.current!.value = n;
+    setValue(n);
+  }
+
+  return (
+    <section>
+      <h2>Direct JSX · {controlled ? 'controlled' : 'uncontrolled'}</h2>
+      <lit-slider ref={host} value={controlled ? value : undefined} />
+      <output>
+        {value} · {touched ? 'touched' : 'untouched'}
+      </output>
+      <button onClick={() => write(75)}>Write 75</button>
+      <button
+        onClick={() => {
+          write(initial);
+          setTouched(false);
+        }}
+      >
+        Reset
+      </button>
+    </section>
+  );
+}
+
+function Form() {
+  const [disabled, setDisabled] = useState(false);
+  const [submitted, setSubmitted] = useState('');
+  const { control, handleSubmit, setValue, reset } = useForm({
+    defaultValues: { score: initial },
+    mode: 'onChange',
+  });
+  const { field, fieldState } = useController({
+    control,
+    name: 'score',
+    disabled,
+    rules: { min: { value: 60, message: 'Minimum score is 60' } },
+  });
+  const [revision, setRevision] = useState(0);
+  return (
+    <form onSubmit={handleSubmit((data) => setSubmitted(String(data.score ?? 'omitted')))}>
+      <h2>React Hook Form · typed wrapper</h2>
+      <Slider {...field} resetVersion={revision} />
+      <output>
+        {field.value} · {fieldState.isTouched ? 'touched' : 'untouched'}
+      </output>
+      {fieldState.error && <p role="alert">{fieldState.error.message}</p>}
+      <button type="button" onClick={() => setDisabled(!disabled)}>
+        {disabled ? 'Enable' : 'Disable'}
+      </button>
+      <button type="button" onClick={() => setValue('score', 75, { shouldValidate: true })}>
+        Write 75
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          reset();
+          setRevision((n) => n + 1);
+          setSubmitted('');
+        }}
+      >
+        Reset
+      </button>
+      <button>Submit</button>
+      <p role="status">Submitted · {submitted}</p>
+    </form>
+  );
+}
+
+export function App({ ready }: { ready?: () => void }) {
+  useEffect(() => {
+    ready?.();
+  }, [ready]);
+  return (
+    <div style={{ maxWidth: 640, margin: 'auto', fontFamily: 'system-ui' }}>
+      <h1>Slingshot Slider · React</h1>
+      <Direct controlled />
+      <Direct controlled={false} />
+      <Form />
+    </div>
+  );
+}
