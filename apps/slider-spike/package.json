@@ -5,6 +5,8 @@
   "web-types": "./web-types.json",
   "scripts": {
     "dev": "vite",
+    "react": "vite --config react/vite.config.ts --host 127.0.0.1 --port 4176 --strictPort --bypass-lock",
+    "react:test": "playwright test --config react/playwright.config.ts",
     "angular": "vite --config angular/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort --bypass-lock",
     "angular:test": "playwright test --config angular/playwright.config.ts",
     "check:templates": "ngc -p tsconfig.json --noEmit",
@@ -23,6 +25,11 @@
     "@angular/platform-browser": "22.3.4",
     "@angular/platform-server": "22.3.4",
     "@playwright/test": "1.66.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.94.0",
     "rxjs": "7.8.2",
     "vite": "8.4.5"
   }
