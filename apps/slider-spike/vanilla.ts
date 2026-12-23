@@ -1,6 +1,12 @@
 import { slider } from './slider';
 import css from './slider.css?inline';
 
+declare global {
+  interface HTMLElementTagNameMap {
+    'vanilla-slider': VanillaSlider;
+  }
+}
+
 class VanillaSlider extends slider(HTMLElement) {
   private root = this.attachShadow({ mode: 'open' });
 
@@ -44,4 +50,4 @@ class VanillaSlider extends slider(HTMLElement) {
   }
 }
 customElements.define('vanilla-slider', VanillaSlider);
-export type Control = VanillaSlider;
+export type Control = HTMLElementTagNameMap['lit-slider' | 'vanilla-slider'];

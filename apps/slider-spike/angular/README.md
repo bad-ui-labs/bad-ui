@@ -60,14 +60,28 @@ form styles. The native wrapper is useful for Signal Forms consumers who want
 typed model metadata and automatic field-state inputs. The tested behavior
 does not require maintaining both adapters for a first release.
 Import it and enable CUSTOM_ELEMENTS_SCHEMA for the custom tag. Map writeValue
-and setDisabledState to properties. Forward only change.detail to onChange
+and setDisabledState to properties. Forward the element's committed value on change
 and focus-exit to onTouched. Keep preview, validators and motion outside the
 adapter. Direct binding remains useful when no Angular form state is needed.
 
+The standalone Signal Forms wrapper starts at 50, matching the Lit element.
+When bound with `[formField]`, the field supplies the value automatically.
 The fixture accepts integers 0–100. It has no empty state. A null write displays
 50 and cannot represent a nullable model faithfully. Use non-nullable controls.
 This trial does not cover other Angular versions, form groups, native submission
-or AOT template checking.
+or a production AOT bundle.
+
+## Template and editor checks
+
+Run `pnpm exec nx run slider-spike:check:templates` to run the Angular compiler
+with strict template checking and no emitted files. CI runs this target on
+affected projects. It checks the templates separately from the JIT demo.
+
+The [tag declarations](../lit.ts) resolve DOM references to the slider class.
+The [event types](../slider.ts) apply to the sliders only. The
+[compile-time tests](../slider.types.ts) also check that a native input keeps
+its standard change event. [Web Types](../web-types.json) describes the Lit tag
+to JetBrains editors. Values such as readOnly are properties, not HTML attributes.
 
 [Server rendering](server.ts) produces five Lit host elements and Angular state
 without importing browser-only custom element registration. The [client](client.ts)

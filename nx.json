@@ -16,6 +16,10 @@
     },
     "test": { "cache": true },
     "test:types": { "cache": true },
+    "check:templates": {
+      "cache": true,
+      "inputs": ["default", "^default", "{workspaceRoot}/tsconfig.base.json"]
+    },
     "build": { "cache": true, "dependsOn": ["^build"] }
   }
 }

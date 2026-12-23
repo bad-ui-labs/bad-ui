@@ -1,3 +1,15 @@
+interface SliderEvents {
+  change: CustomEvent<number>;
+  'preview-change': CustomEvent<number | null>;
+  'focus-exit': CustomEvent<number>;
+}
+
+type SliderListener<Options> = <K extends keyof SliderEvents>(
+  type: K,
+  listener: (event: SliderEvents[K]) => void,
+  options?: boolean | Options,
+) => void;
+
 const limit = (n: number) => Math.max(0, Math.min(100, n));
 const reflect = (n: number) => 100 - Math.abs((((n % 200) + 200) % 200) - 100);
 
@@ -5,6 +17,11 @@ const reflect = (n: number) => 100 - Math.abs((((n % 200) + 200) % 200) - 100);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
   return class extends Base {
+    // Keep the custom change payload local to these elements.
+    declare addEventListener: SliderListener<AddEventListenerOptions> &
+      HTMLElement['addEventListener'];
+    declare removeEventListener: SliderListener<EventListenerOptions> &
+      HTMLElement['removeEventListener'];
     private committed = 50;
     private prediction: number | null = null;
     private vertical = false;
@@ -223,7 +240,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       if (d?.rail.hasPointerCapture(d.id)) d.rail.releasePointerCapture(d.id);
     }
 
-    private notify(name: string, detail: number | null) {
+    private notify<K extends keyof SliderEvents>(name: K, detail: SliderEvents[K]['detail']) {
       this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
     }
 

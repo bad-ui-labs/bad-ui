@@ -47,7 +47,7 @@ jobs:
         env:
           NX_BASE: ${{ github.event.pull_request.base.sha }}
           NX_HEAD: ${{ github.sha }}
-        run: pnpm exec nx affected -t lint test:types test build --output-style=static
+        run: pnpm exec nx affected -t lint test:types check:templates test build --output-style=static
       - name: Verify all projects
         if: github.event_name != 'pull_request'
-        run: pnpm exec nx run-many -t lint test:types test build --output-style=static
+        run: pnpm exec nx run-many -t lint test:types check:templates test build --output-style=static

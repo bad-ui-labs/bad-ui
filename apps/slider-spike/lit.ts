@@ -2,7 +2,13 @@ import { LitElement, html, unsafeCSS } from 'lit';
 import { slider } from './slider';
 import css from './slider.css?inline';
 
-class LitSlider extends slider(LitElement) {
+declare global {
+  interface HTMLElementTagNameMap {
+    'lit-slider': LitSlider;
+  }
+}
+
+export class LitSlider extends slider(LitElement) {
   static override styles = unsafeCSS(css);
 
   override connectedCallback() {

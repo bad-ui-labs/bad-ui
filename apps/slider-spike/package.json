@@ -2,10 +2,12 @@
   "name": "slider-spike",
   "private": true,
   "type": "module",
+  "web-types": "./web-types.json",
   "scripts": {
     "dev": "vite",
     "angular": "vite --config angular/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort --bypass-lock",
     "angular:test": "playwright test --config angular/playwright.config.ts",
+    "check:templates": "ngc -p tsconfig.json --noEmit",
     "build": "tsc --noEmit && vite build",
     "e2e": "playwright test"
   },

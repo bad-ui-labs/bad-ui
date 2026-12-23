@@ -46,7 +46,7 @@ Run the full checks from the root.
 
 ```sh
 pnpm format:check
-pnpm exec nx run-many -t lint test:types test build --output-style=static
+pnpm exec nx run-many -t lint test:types check:templates test build --output-style=static
 git diff --cached --check
 ```
 

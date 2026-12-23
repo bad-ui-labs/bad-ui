@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { FormValueControl } from '@angular/forms/signals';
+import type { LitSlider } from '../lit';
 
 @Component({
   selector: 'signal-slider',
@@ -22,12 +23,11 @@ import type { FormValueControl } from '@angular/forms/signals';
   ></lit-slider>`,
 })
 export class SignalSlider implements FormValueControl<number> {
-  readonly value = model.required<number>();
+  readonly value = model(50);
   readonly disabled = input(false);
   readonly readonly = input(false);
   readonly touch = output<void>();
-  private readonly slider =
-    viewChild.required<ElementRef<HTMLElement & { value: number }>>('slider');
+  private readonly slider = viewChild.required<ElementRef<LitSlider>>('slider');
 
   reset() {
     // Cancel pending motion even when Angular skips a same-value property binding.

@@ -58,7 +58,7 @@ for (const name of ['Direct binding', 'Reactive Forms', 'Template-driven', ...si
     await expect(host).toHaveJSProperty('previewValue', 100);
     await page.getByText('Reset', { exact: true }).click();
     await page.waitForTimeout(550);
-    expect(await host.evaluate((el) => (el as HTMLElement & { value: number }).value)).toBe(50);
+    expect(await host.evaluate((el) => (el as HTMLElementTagNameMap['lit-slider']).value)).toBe(50);
   });
 
   test(name + ' FR-002–008 model, touch, validation and reset', async ({ page }) => {
