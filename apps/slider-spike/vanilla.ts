@@ -1,7 +1,15 @@
 import { slider } from './slider';
 import css from './slider.css?inline';
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'vanilla-slider': VanillaSlider;
+  }
+}
+
 class VanillaSlider extends slider(HTMLElement) {
   private root = this.attachShadow({ mode: 'open' });
+
   constructor() {
     super();
     this.root.innerHTML = `<style>${css}</style>
@@ -15,12 +23,15 @@ class VanillaSlider extends slider(HTMLElement) {
  <button data-key="ArrowRight" aria-label="Increase">+</button></footer>
  </section>`;
   }
+
   connectedCallback() {
     this.connect();
   }
+
   disconnectedCallback() {
     this.disconnect();
   }
+
   protected override refresh() {
     const v = this.view;
     const rail = this.root.querySelector<HTMLElement>('[role=slider]')!;
@@ -39,4 +50,4 @@ class VanillaSlider extends slider(HTMLElement) {
   }
 }
 customElements.define('vanilla-slider', VanillaSlider);
-export type Control = VanillaSlider;
+export type Control = HTMLElementTagNameMap['lit-slider' | 'vanilla-slider'];

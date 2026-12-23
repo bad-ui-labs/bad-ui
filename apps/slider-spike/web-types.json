@@ -1,0 +1,110 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JetBrains/web-types/master/schema/web-types.json",
+  "name": "slider-spike",
+  "version": "0.0.0",
+  "js-types-syntax": "typescript",
+  "contributions": {
+    "html": {
+      "elements": [
+        {
+          "name": "lit-slider",
+          "description": "Slingshot Slider. Bind properties on the element and listen for a committed landing.",
+          "js": {
+            "properties": [
+              {
+                "name": "value",
+                "type": "number"
+              },
+              {
+                "name": "previewValue",
+                "type": "number | null",
+                "read-only": true
+              },
+              {
+                "name": "disabled",
+                "type": "boolean"
+              },
+              {
+                "name": "readOnly",
+                "type": "boolean"
+              },
+              {
+                "name": "orientation",
+                "type": "'horizontal' | 'vertical'"
+              },
+              {
+                "name": "forceMultiplier",
+                "type": "number"
+              },
+              {
+                "name": "reset",
+                "type": "() => void"
+              }
+            ],
+            "events": [
+              {
+                "name": "change",
+                "type": "CustomEvent<number>",
+                "description": "A changed landing committed to the host."
+              },
+              {
+                "name": "preview-change",
+                "type": "CustomEvent<number | null>",
+                "description": "A predicted landing or null when cleared."
+              },
+              {
+                "name": "focus-exit",
+                "type": "CustomEvent<number>",
+                "description": "Focus left the whole control."
+              }
+            ]
+          },
+          "attributes": [
+            {
+              "name": "[value]",
+              "value": {
+                "type": "number"
+              }
+            },
+            {
+              "name": "[disabled]",
+              "value": {
+                "type": "boolean"
+              }
+            },
+            {
+              "name": "[readOnly]",
+              "value": {
+                "type": "boolean"
+              }
+            },
+            {
+              "name": "[orientation]",
+              "value": {
+                "type": "'horizontal' | 'vertical'"
+              }
+            },
+            {
+              "name": "[forceMultiplier]",
+              "value": {
+                "type": "number"
+              }
+            },
+            {
+              "name": "(change)",
+              "description": "A changed landing committed to the host."
+            },
+            {
+              "name": "(preview-change)",
+              "description": "A predicted landing or null when cleared."
+            },
+            {
+              "name": "(focus-exit)",
+              "description": "Focus left the whole control."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

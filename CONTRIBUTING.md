@@ -42,17 +42,50 @@ For example, the PR for this workflow can include the following passage.
 
 ## Verify locally
 
-Run the full checks from the root. Nx runs only targets that exist.
+Run the full checks from the root.
 
 ```sh
 pnpm format:check
-pnpm exec nx run-many -t lint test:types test build --output-style=static
+pnpm exec nx run-many -t lint test:types check:templates test build --output-style=static
 git diff --cached --check
 ```
 
 On a PR, [CI](.github/workflows/ci.yml) checks formatting across the workspace
 and runs Nx targets for affected projects. Pushes to main and manual runs
 check all projects. Investigate failures before retrying.
+
+The `@nx/eslint` plugin infers lint targets for projects under `apps` and
+`libs`. The root target covers the remaining files. Use `pnpm lint` for a
+direct, uncached workspace check. Keep shared rules under `tools/eslint/`.
+The `lintShared` input in [nx.json](nx.json) includes these rules, the flat
+config and the base tsconfig in each lint cache key. When adding a project,
+check that `pnpm exec nx show projects --with-target=lint` includes it.
+
+### Spacing, class layout and Angular APIs
+
+Leave a blank line after the last import and around test declarations, methods
+and constructors. This includes nested tests. ESLint can fix spacing
+with `pnpm exec eslint --fix <file>`. Review field dependencies before
+reordering declarations. ESLint reports the offending pair without moving it.
+
+Following the [Angular style guide](https://angular.dev/style-guide), group
+Angular properties at the top. This project uses the following order:
+
+1. Dependencies acquired with `inject()`
+2. Inputs, models and outputs
+3. View queries
+4. Content queries
+5. Remaining fields
+6. Getters and setters
+7. Constructor
+8. Angular lifecycle hooks
+9. Public and protected methods
+10. Private methods
+
+Use signal-based inputs, outputs and queries. Angular classes must use
+`viewChild()` or `viewChild.required()` in place of `@ViewChild`, for example.
+Typed linting checks deprecated signatures in apps and libraries, including
+Signal Forms rules such as `disabled(path, { when: () => locked() })`.
 
 ## Review and merge
 

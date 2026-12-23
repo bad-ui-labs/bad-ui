@@ -1,6 +1,7 @@
 import './vanilla';
 import './lit';
 import type { Control } from './vanilla';
+
 const form = document.querySelector('form')!;
 for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-slider')) {
   const status = control.nextElementSibling!;

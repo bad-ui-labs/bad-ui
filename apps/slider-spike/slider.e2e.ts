@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Control } from './vanilla';
+
 for (const tag of ['vanilla-slider', 'lit-slider']) {
   test.describe(tag, () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/');
       await page.locator(tag).getByRole('slider').waitFor();
     });
+
     test('reconnect at 200% CSS zoom without duplicate listeners', async ({ page }) => {
       const host = page.locator(tag);
       await host.evaluate((el) => {
@@ -22,6 +24,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         true,
       );
     });
+
     async function pull(page: Page, p: number, vertical = false) {
       const rail = page.locator(tag).getByRole('slider');
       // Leave 14px on each side for the thumb at the extremes.
@@ -36,6 +39,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await page.mouse.down();
       await page.mouse.move(x - (vertical ? 0 : 2 * p), y + (vertical ? 2 * p : 0));
     }
+
     test('reset settings match the controls', async ({ page }) => {
       await page.selectOption('#force', '4');
       await page.selectOption('#axis', 'vertical');
@@ -45,6 +49,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       expect(await host.evaluate((el) => (el as Control).forceMultiplier)).toBe(1);
       await expect(host).toHaveJSProperty('orientation', 'horizontal');
     });
+
     test('repeated pulls at low force', async ({ page }) => {
       const host = page.locator(tag);
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -59,6 +64,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         }
       }
     });
+
     test('FR-002 release outside the track preserves the prediction', async ({ page }) => {
       const host = page.locator(tag);
       for (const [force, target] of [
@@ -79,6 +85,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         await expect(host).toHaveJSProperty('previewValue', null);
       }
     });
+
     for (const vertical of [false, true]) {
       test(
         'FR-002 continuous release and keyboard pull ' + (vertical ? 'vertical' : 'horizontal'),
@@ -106,6 +113,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
           await expect(host).toHaveJSProperty('value', 70);
         },
       );
+
       test(
         'FR-001–002 reflection and commits ' + (vertical ? 'vertical' : 'horizontal'),
         async ({ page }) => {
@@ -144,6 +152,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         },
       );
     }
+
     test('FR-006–007 pending validation and focus boundary', async ({ page }) => {
       const host = page.locator(tag),
         status = host.locator('..').locator('p');
@@ -158,6 +167,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await expect(status).toContainText('· touched');
       await expect(host).toHaveJSProperty('previewValue', null);
     });
+
     for (const action of ['write', 'reset', 'disable', 'remove', 'escape']) {
       test('FR-003–005, FR-008, NFR-003 cancel ' + action, async ({ page }) => {
         const host = page.locator(tag);
@@ -183,6 +193,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         expect(result).toEqual([action === 'write' ? 10 : 50, null, 0]);
       });
     }
+
     test('capture loss during diagonal drag keeps tracking until release', async ({ page }) => {
       const host = page.locator(tag);
       const rail = host.getByRole('slider');
@@ -202,6 +213,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await page.mouse.up();
       await expect(host).toHaveJSProperty('value', 80);
     });
+
     test('pointercancel discards the pull and ignores late release', async ({ page }) => {
       const host = page.locator(tag);
       await host.getByRole('slider').evaluate((el) =>
@@ -230,6 +242,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await expect(host).toHaveJSProperty('previewValue', null);
       await expect(host).toHaveJSProperty('value', 50);
     });
+
     test('disable during capture', async ({ page }) => {
       const host = page.locator(tag);
       await pull(page, 20);
@@ -241,6 +254,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await expect(host.getByRole('slider')).toHaveAttribute('tabindex', '-1');
       await expect(host.getByRole('slider')).toHaveCSS('cursor', 'not-allowed');
     });
+
     test('NFR-002, NFR-006 touch, narrow layout and keyboard', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -1,3 +1,15 @@
+interface SliderEvents {
+  change: CustomEvent<number>;
+  'preview-change': CustomEvent<number | null>;
+  'focus-exit': CustomEvent<number>;
+}
+
+type SliderListener<Options> = <K extends keyof SliderEvents>(
+  type: K,
+  listener: (event: SliderEvents[K]) => void,
+  options?: boolean | Options,
+) => void;
+
 const limit = (n: number) => Math.max(0, Math.min(100, n));
 const reflect = (n: number) => 100 - Math.abs((((n % 200) + 200) % 200) - 100);
 
@@ -5,6 +17,11 @@ const reflect = (n: number) => 100 - Math.abs((((n % 200) + 200) % 200) - 100);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
   return class extends Base {
+    // Keep the custom change payload local to these elements.
+    declare addEventListener: SliderListener<AddEventListenerOptions> &
+      HTMLElement['addEventListener'];
+    declare removeEventListener: SliderListener<EventListenerOptions> &
+      HTMLElement['removeEventListener'];
     private committed = 50;
     private prediction: number | null = null;
     private vertical = false;
@@ -22,49 +39,62 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     get value() {
       return this.committed;
     }
+
     set value(n: number) {
       if (Number.isFinite(n)) {
         this.committed = Math.round(limit(n));
         this.cancel();
       }
     }
+
     get previewValue() {
       return this.prediction;
     }
+
     get orientation() {
       return this.vertical ? 'vertical' : 'horizontal';
     }
+
     set orientation(v: 'vertical' | 'horizontal') {
       this.vertical = v === 'vertical';
       this.cancel();
     }
+
     get forceMultiplier() {
       return this.force;
     }
+
     set forceMultiplier(n: number) {
       if (n >= 0.25 && n <= 4) {
         this.force = n;
         this.cancel();
       }
     }
+
     get disabled() {
       return this.blocked;
     }
+
     set disabled(v: boolean) {
       this.blocked = v;
       this.cancel();
     }
+
     get readOnly() {
       return this.locked;
     }
+
     set readOnly(v: boolean) {
       this.locked = v;
       this.cancel();
     }
+
     reset() {
       this.value = 50;
     }
+
     protected refresh() {}
+
     protected get view() {
       const end = this.value + this.travel;
       const low = end < 0 || end > 200;
@@ -84,6 +114,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
             (this.travel && this.prediction === this.value ? ' (returns to start)' : ''),
       };
     }
+
     protected connect() {
       const root = this.shadowRoot!;
       this.listeners = new AbortController();
@@ -191,13 +222,16 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       );
       this.refresh();
     }
+
     protected disconnect() {
       this.listeners?.abort();
       this.cancel();
     }
+
     private axis(e: PointerEvent) {
       return this.vertical ? e.clientY : -e.clientX;
     }
+
     private release() {
       this.tracking?.abort();
       this.tracking = undefined;
@@ -205,15 +239,18 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.drag = undefined;
       if (d?.rail.hasPointerCapture(d.id)) d.rail.releasePointerCapture(d.id);
     }
-    private notify(name: string, detail: number | null) {
+
+    private notify<K extends keyof SliderEvents>(name: K, detail: SliderEvents[K]['detail']) {
       this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
     }
+
     private predict(next: number | null) {
       const changed = next !== this.prediction;
       this.prediction = next;
       this.refresh();
       if (changed && this.isConnected) this.notify('preview-change', next);
     }
+
     private cancel() {
       this.returned = false;
       cancelAnimationFrame(this.frame);
@@ -223,12 +260,14 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.release();
       this.predict(null);
     }
+
     private aim(travel: number, pull = travel / this.force) {
       this.returned = false;
       this.position = limit(this.value - pull);
       this.travel = travel;
       this.predict(Math.round(reflect(this.value + this.travel)));
     }
+
     private action(key: string, precise: boolean) {
       if (this.disabled || this.readOnly || this.frame || this.drag) return;
       if (key === 'Enter' || key === ' ') {
@@ -244,6 +283,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         key === 'Home' ? 0 : key === 'End' ? 100 : limit((this.prediction ?? this.value) + step);
       this.aim(target - this.value);
     }
+
     private launch() {
       const target = this.prediction;
       if (target === null) return;

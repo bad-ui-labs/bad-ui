@@ -1,0 +1,33 @@
+import { Directive, ElementRef, forwardRef, inject } from '@angular/core';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import type { LitSlider } from '../lit';
+
+@Directive({
+  selector:
+    'lit-slider[formControl],lit-slider[formControlName],lit-slider[ngModel],lit-slider[formField]',
+  providers: [
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => SliderAccessor), multi: true },
+  ],
+  host: { '(change)': 'commit(slider.value)', '(focus-exit)': 'touch()' },
+})
+export class SliderAccessor implements ControlValueAccessor {
+  protected readonly slider = inject<ElementRef<LitSlider>>(ElementRef).nativeElement;
+  commit: (value: number) => void = () => {};
+  touch: () => void = () => {};
+
+  writeValue(value: number | null) {
+    this.slider.value = value ?? 50;
+  }
+
+  setDisabledState(disabled: boolean) {
+    this.slider.disabled = disabled;
+  }
+
+  registerOnChange(fn: (value: number) => void) {
+    this.commit = fn;
+  }
+
+  registerOnTouched(fn: () => void) {
+    this.touch = fn;
+  }
+}
