@@ -9,10 +9,22 @@ function Direct({ controlled }: { controlled: boolean }) {
   const host = useRef<LitSlider>(null);
   const [value, setValue] = useState(initial);
   const [touched, setTouched] = useState(false);
+  const [reject, setReject] = useState(false);
   useLayoutEffect(() => {
     host.current!.value = initial;
   }, []);
-  useSliderEvents(host, setValue, () => setTouched(true));
+  useSliderEvents(
+    host,
+    (next) => {
+      if (controlled && reject) {
+        // The element commits before notifying React. Restore the accepted value silently.
+        host.current!.value = value;
+        return;
+      }
+      setValue(next);
+    },
+    () => setTouched(true),
+  );
 
   function write(n: number) {
     // React skips equal prop writes, even when reset needs to cancel a launch.
@@ -23,6 +35,16 @@ function Direct({ controlled }: { controlled: boolean }) {
   return (
     <section>
       <h2>Direct JSX · {controlled ? 'controlled' : 'uncontrolled'}</h2>
+      {controlled && (
+        <label>
+          <input
+            type="checkbox"
+            checked={reject}
+            onChange={(event) => setReject(event.target.checked)}
+          />
+          Reject changes
+        </label>
+      )}
       <lit-slider ref={host} value={controlled ? value : undefined} />
       <output>
         {value} · {touched ? 'touched' : 'untouched'}
@@ -53,11 +75,17 @@ function Form() {
     disabled,
     rules: { min: { value: 60, message: 'Minimum score is 60' } },
   });
-  const [revision, setRevision] = useState(0);
+  const [writeVersion, setWriteVersion] = useState(0);
+
+  function writeScore(score: number) {
+    setValue('score', score, { shouldValidate: true });
+    setWriteVersion((n) => n + 1);
+  }
+
   return (
     <form onSubmit={handleSubmit((data) => setSubmitted(String(data.score ?? 'omitted')))}>
       <h2>React Hook Form · typed wrapper</h2>
-      <Slider {...field} resetVersion={revision} />
+      <Slider {...field} writeVersion={writeVersion} />
       <output>
         {field.value} · {fieldState.isTouched ? 'touched' : 'untouched'}
       </output>
@@ -65,14 +93,14 @@ function Form() {
       <button type="button" onClick={() => setDisabled(!disabled)}>
         {disabled ? 'Enable' : 'Disable'}
       </button>
-      <button type="button" onClick={() => setValue('score', 75, { shouldValidate: true })}>
+      <button type="button" onClick={() => writeScore(75)}>
         Write 75
       </button>
       <button
         type="button"
         onClick={() => {
           reset();
-          setRevision((n) => n + 1);
+          setWriteVersion((n) => n + 1);
           setSubmitted('');
         }}
       >

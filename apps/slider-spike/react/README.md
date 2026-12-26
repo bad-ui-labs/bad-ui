@@ -23,7 +23,10 @@ The disabled field is omitted. Enable it to submit 75.
 - **Direct controlled JSX.** The [tag declaration](custom-elements.d.ts)
   types the ref and numeric value. React owns the value after initialization.
   Changing the prop writes the registered element property. An equal reset
-  needs an explicit property write to cancel motion.
+  needs an explicit property write to cancel motion. Check **Reject changes**
+  and launch toward 100. The parent restores its accepted value through the
+  ref because the element has already landed and the React prop stays equal.
+  This silent write produces no second change event.
 - **Direct uncontrolled JSX.** The element owns its value. The host listens
   for commits to display a snapshot and uses its ref for writes and reset.
 - **Hydration.** The [server](server.tsx) renders three hosts without importing
@@ -36,8 +39,11 @@ The disabled field is omitted. Enable it to submit 75.
   passed in all three examples. The shared hook forwards `change.detail`
   and maps `focus-exit` to blur. Preview never enters the form.
 - **React Hook Form.** The [wrapper](slider.tsx) connects `useController`
-  callbacks, disabled state and a focus handle. A reset counter forces a
-  write even when the model stays at 35. Focusing the shadow slider relies
+  callbacks, disabled state and a focus handle. Both reset and `writeScore`
+  advance `writeVersion` to interrupt pending motion even for equal values.
+  Calling RHF's `setValue` alone with the current score leaves the wrapper
+  unable to distinguish a write from an unrelated render. Use the helper
+  for programmatic writes in this fixture. Focusing the shadow slider relies
   on internal markup. A public focus method would remove this dependency.
 
 Direct JSX works for a single consumer. A thin wrapper saves repeated wiring

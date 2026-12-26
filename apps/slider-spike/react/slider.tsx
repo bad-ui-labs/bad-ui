@@ -20,7 +20,7 @@ export function useSliderEvents(
 }
 
 interface Props {
-  resetVersion: number;
+  writeVersion: number;
   value: number;
   disabled?: boolean;
   onChange: (value: number) => void;
@@ -28,7 +28,7 @@ interface Props {
   ref?: Ref<{ focus(): void }>;
 }
 
-export function Slider({ value, disabled, onChange, onBlur, ref, resetVersion }: Props) {
+export function Slider({ value, disabled, onChange, onBlur, ref, writeVersion }: Props) {
   const host = useRef<LitSlider>(null);
   useImperativeHandle(
     ref,
@@ -42,7 +42,7 @@ export function Slider({ value, disabled, onChange, onBlur, ref, resetVersion }:
   useLayoutEffect(() => {
     const element = host.current!;
     element.value = value;
-  }, [value, resetVersion]);
+  }, [value, writeVersion]);
   useLayoutEffect(() => {
     const element = host.current!;
     element.disabled = !!disabled;

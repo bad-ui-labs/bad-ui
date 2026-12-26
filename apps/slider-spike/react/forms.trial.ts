@@ -1,4 +1,56 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+async function countChanges(host: Locator) {
+  await host.evaluate((el) => {
+    el.setAttribute('data-count', '0');
+    el.addEventListener('change', () =>
+      el.setAttribute('data-count', String(Number(el.getAttribute('data-count')) + 1)),
+    );
+  });
+}
+
+test('FR-002 controlled parent rejects a commit without echoing it', async ({ page }) => {
+  await page.goto('/react');
+  const card = page.locator('section').filter({ has: page.getByLabel('Reject changes') });
+  await card.getByLabel('Reject changes').check();
+  const host = card.locator('lit-slider');
+  const rail = host.getByRole('slider');
+  await countChanges(host);
+  await rail.press('End');
+  await rail.press('Enter');
+  await expect(host).toHaveAttribute('data-count', '1');
+  await expect(host).toHaveJSProperty('value', 35);
+  await expect(rail).toHaveAttribute('aria-valuenow', '35');
+  await expect(card.locator(':scope > output')).toHaveText('35 · untouched');
+});
+
+for (const action of ['Disable', 'Write 75']) {
+  test('FR-004, FR-008 interrupt flight with ' + action, async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+    await page.goto('/react');
+    const form = page.locator('form');
+    const host = form.locator('lit-slider');
+    const rail = host.getByRole('slider');
+    await expect(host).toHaveJSProperty('value', 35);
+    await form.getByText('Write 75').click();
+    await expect(host).toHaveJSProperty('value', 75);
+    await countChanges(host);
+    await rail.press('End');
+    await rail.press('Enter');
+    await page.clock.runFor(100);
+    await rail.blur();
+    // Focus exit cancels an unlaunched preview, but leaves a flight running.
+    await expect(host).toHaveJSProperty('previewValue', 100);
+    await expect(host).toHaveJSProperty('value', 75);
+    await form.getByText(action).click();
+    await page.clock.runFor(600);
+    await expect(host).toHaveJSProperty('previewValue', null);
+    await expect(host).toHaveJSProperty('value', 75);
+    await expect(host).toHaveAttribute('data-count', '0');
+    await expect(form.locator(':scope > output')).toHaveText('75 · touched');
+  });
+}
 
 test('SSR hosts survive hydration and receive non-default properties', async ({ page }) => {
   const errors: string[] = [];
@@ -28,12 +80,7 @@ for (const name of ['controlled', 'uncontrolled', 'wrapper']) {
       rail = host.getByRole('slider'),
       status = card.locator(':scope > output');
     await expect(host).toHaveJSProperty('value', 35);
-    await host.evaluate((el) => {
-      el.setAttribute('data-count', '0');
-      el.addEventListener('change', () =>
-        el.setAttribute('data-count', String(Number(el.getAttribute('data-count')) + 1)),
-      );
-    });
+    await countChanges(host);
     await rail.press('End');
     await expect(host).toHaveJSProperty('previewValue', 100);
     await host.getByText('Launch').focus();
@@ -79,10 +126,8 @@ test('FR-004, FR-006 validation, focus, disabled submission and host writes', as
   await form.getByText('Submit', { exact: true }).click();
   await expect(form.getByRole('alert')).toHaveText('Minimum score is 60');
   await expect(rail).toBeFocused();
-  await rail.press('End');
   await form.getByText('Disable').click();
   await expect(rail).toHaveAttribute('aria-disabled', 'true');
-  await expect(form.locator('lit-slider')).toHaveJSProperty('previewValue', null);
   await form.getByText('Write 75').click();
   await expect(form.locator('lit-slider')).toHaveJSProperty('value', 75);
   await form.getByText('Submit', { exact: true }).click();
