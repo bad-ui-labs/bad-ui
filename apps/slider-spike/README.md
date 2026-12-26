@@ -1,5 +1,8 @@
 # Slingshot Slider comparison
 
+See [bundle and runtime measurements](measurements.md) for packed consumer
+sizes, duplicate registration and cleanup results.
+
 See [accessibility and responsive interaction](accessibility.md) for keyboard,
 focus, zoom and pointer checks and the remaining screen reader work.
 
