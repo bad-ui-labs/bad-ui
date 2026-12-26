@@ -43,6 +43,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     set value(n: number) {
       if (Number.isFinite(n)) {
         this.committed = Math.round(limit(n));
+        this.onValueCommitted();
         this.cancel();
       }
     }
@@ -113,6 +114,10 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
           : `Preview: ${this.prediction ?? '—'}` +
             (this.travel && this.prediction === this.value ? ' (returns to start)' : ''),
       };
+    }
+
+    protected onValueCommitted() {
+      // Form adapters must sync before cancel() can emit preview-change.
     }
 
     protected connect() {

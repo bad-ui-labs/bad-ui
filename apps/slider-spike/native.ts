@@ -13,12 +13,7 @@ class NativeSlider extends VanillaSlider {
   private readonly internals = this.attachInternals();
   private readonly rail = this.shadowRoot!.querySelector<HTMLElement>('[role=slider]')!;
 
-  override get value() {
-    return super.value;
-  }
-
-  override set value(next: number) {
-    super.value = next;
+  protected override onValueCommitted() {
     this.sync();
   }
 

@@ -4,7 +4,7 @@
 [form contract](../../docs/component-contract.md) without a framework.
 Run `pnpm --filter slider-spike dev` and follow **Try native HTML form submission**
 to [native.html](native.html). Run `pnpm --filter slider-spike e2e native.e2e.ts`
-from the repository root to repeat the [eight Chrome tests](native.e2e.ts).
+from the repository root to repeat the [ten Chrome tests](native.e2e.ts).
 
 Press Submit at 50. The browser blocks navigation and focuses the rail.
 Press End then Enter and wait for 100. Submit again to focus the missing
@@ -24,8 +24,10 @@ and starts a new form. There is no submit handler or hidden input.
 | FR-008         | Writing 10 during flight overrides the pending landing without a late change.                                                                                                  |
 
 [NativeSlider](native.ts) extends the Vanilla element for this experiment.
-It synchronizes ElementInternals on value writes, including landings, and
-uses rangeUnderflow for the host minimum. FormData includes invalid entries
+It synchronizes ElementInternals on value writes, including landings, before
+clearing the preview. A synchronous `preview-change` listener observing
+`null` sees the new value in FormData and the corresponding validity.
+The host minimum uses rangeUnderflow. FormData includes invalid entries
 when read directly. Browser validation gates interactive submission.
 
 The [slider specification](../../docs/specs/slingshot-slider.md) has no empty

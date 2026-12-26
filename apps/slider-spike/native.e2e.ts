@@ -11,6 +11,45 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
 });
 
+for (const action of ['host write', 'landing'] as const) {
+  test('FR-002, FR-006, FR-008 synchronous preview clear on ' + action, async ({ page }) => {
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 3000));
+    const host = page.locator('native-slider');
+    if (action === 'host write') await page.getByText('Write 75').click();
+    await host.evaluate((el) => {
+      const slider = el as HTMLElementTagNameMap['native-slider'];
+      const form = slider.closest('form')!;
+      slider.addEventListener('preview-change', (event) => {
+        if (event.detail !== null) return;
+        slider.dataset.snapshot = JSON.stringify({
+          value: slider.value,
+          score: new FormData(form).get('score'),
+          invalid: slider.matches(':invalid'),
+        });
+      });
+    });
+    const rail = page.getByRole('slider');
+    await rail.press('End');
+    await rail.press('Enter');
+    await page.clock.runFor(100);
+    await expect(host).toHaveJSProperty('previewValue', 100);
+    if (action === 'host write') {
+      await host.evaluate((el) => {
+        (el as HTMLElementTagNameMap['native-slider']).value = 10;
+      });
+    } else {
+      await page.clock.runFor(500);
+    }
+    const expected = action === 'host write' ? 10 : 100;
+    expect(JSON.parse((await host.getAttribute('data-snapshot')) ?? 'null')).toEqual({
+      value: expected,
+      score: String(expected),
+      invalid: expected < 60,
+    });
+  });
+}
+
 test('FR-003, FR-006 name and zero survive silent writes', async ({ page }) => {
   const host = page.locator('native-slider');
   expect(await entries(page)).toEqual({ score: '50' });
