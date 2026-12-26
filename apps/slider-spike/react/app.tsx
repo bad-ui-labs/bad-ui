@@ -35,29 +35,31 @@ function Direct({ controlled }: { controlled: boolean }) {
   return (
     <section>
       <h2>Direct JSX · {controlled ? 'controlled' : 'uncontrolled'}</h2>
-      {controlled && (
-        <label>
-          <input
-            type="checkbox"
-            checked={reject}
-            onChange={(event) => setReject(event.target.checked)}
-          />
-          Reject changes
-        </label>
-      )}
       <lit-slider ref={host} value={controlled ? value : undefined} />
       <output>
         {value} · {touched ? 'touched' : 'untouched'}
       </output>
-      <button onClick={() => write(75)}>Write 75</button>
-      <button
-        onClick={() => {
-          write(initial);
-          setTouched(false);
-        }}
-      >
-        Reset
-      </button>
+      <div className="actions">
+        <button onClick={() => write(75)}>Write 75</button>
+        <button
+          onClick={() => {
+            write(initial);
+            setTouched(false);
+          }}
+        >
+          Reset
+        </button>
+        {controlled && (
+          <label>
+            <input
+              type="checkbox"
+              checked={reject}
+              onChange={(event) => setReject(event.target.checked)}
+            />
+            Reject changes
+          </label>
+        )}
+      </div>
     </section>
   );
 }
@@ -90,23 +92,25 @@ function Form() {
         {field.value} · {fieldState.isTouched ? 'touched' : 'untouched'}
       </output>
       {fieldState.error && <p role="alert">{fieldState.error.message}</p>}
-      <button type="button" onClick={() => setDisabled(!disabled)}>
-        {disabled ? 'Enable' : 'Disable'}
-      </button>
-      <button type="button" onClick={() => writeScore(75)}>
-        Write 75
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          reset();
-          setWriteVersion((n) => n + 1);
-          setSubmitted('');
-        }}
-      >
-        Reset
-      </button>
-      <button>Submit</button>
+      <div className="actions">
+        <button type="button" onClick={() => setDisabled(!disabled)}>
+          {disabled ? 'Enable' : 'Disable'}
+        </button>
+        <button type="button" onClick={() => writeScore(75)}>
+          Write 75
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            reset();
+            setWriteVersion((n) => n + 1);
+            setSubmitted('');
+          }}
+        >
+          Reset
+        </button>
+        <button>Submit</button>
+      </div>
       <p role="status">Submitted · {submitted}</p>
     </form>
   );
@@ -117,11 +121,17 @@ export function App({ ready }: { ready?: () => void }) {
     ready?.();
   }, [ready]);
   return (
-    <div style={{ maxWidth: 640, margin: 'auto', fontFamily: 'system-ui' }}>
+    <>
       <h1>Slingshot Slider · React</h1>
-      <Direct controlled />
-      <Direct controlled={false} />
-      <Form />
-    </div>
+      <p>
+        Tab out to mark a field touched. Only landing updates the model. React Hook Form requires at
+        least 60.
+      </p>
+      <div className="demo-grid">
+        <Direct controlled />
+        <Direct controlled={false} />
+        <Form />
+      </div>
+    </>
   );
 }

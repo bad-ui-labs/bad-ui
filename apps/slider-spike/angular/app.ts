@@ -23,54 +23,17 @@ class Minimum {}
   selector: 'spike-root',
   imports: [FormsModule, ReactiveFormsModule, FormField, SliderAccessor, Minimum, SignalSlider],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  styles: [
-    `
-      :host {
-        display: block;
-        max-width: 940px;
-        margin: 40px auto;
-        padding: 16px;
-        font: 16px system-ui;
-        color: #191834;
-      }
-      main {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-        gap: 20px;
-      }
-      section {
-        border: 1px solid #dddbe9;
-        border-radius: 20px;
-        padding: 20px;
-      }
-      h2 {
-        margin: 0 0 16px;
-      }
-      button {
-        padding: 10px 16px;
-        margin: 0 8px 16px 0;
-        border: 0;
-        border-radius: 10px;
-        color: #3429b6;
-        background: #efedff;
-        cursor: pointer;
-      }
-      output {
-        display: block;
-        margin-top: 16px;
-        font: 15px monospace;
-      }
-    `,
-  ],
   template: ` <h1>Slingshot Slider · Angular</h1>
     <p>Minimum 60 · Tab out to mark touched. Only landing updates the model.</p>
-    <button (click)="write()">Write 75</button>
-    <button (click)="toggle()">{{ locked() ? 'Enable' : 'Disable' }}</button>
-    <button (click)="direct.reset(); reset(model)">Reset</button>
-    <button (click)="viewOnly.set(!viewOnly())">
-      Signal Forms: {{ viewOnly() ? 'Allow edits' : 'Read only' }}
-    </button>
-    <main>
+    <div class="actions">
+      <button (click)="write()">Write 75</button>
+      <button (click)="toggle()">{{ locked() ? 'Enable' : 'Disable' }}</button>
+      <button (click)="direct.reset(); reset(model)">Reset</button>
+      <button (click)="viewOnly.set(!viewOnly())">
+        Signal Forms: {{ viewOnly() ? 'Allow edits' : 'Read only' }}
+      </button>
+    </div>
+    <main class="demo-grid">
       <section>
         <h2>Direct binding</h2>
         <lit-slider
