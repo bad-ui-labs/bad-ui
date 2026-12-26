@@ -7,6 +7,11 @@ export default defineConfig({
     {
       name: 'react-form-trial',
       configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url !== '/') return next();
+          res.writeHead(302, { Location: '/react' });
+          res.end();
+        });
         server.middlewares.use('/react', async (req, res, next) => {
           if (req.url !== '/') return next();
           try {

@@ -35,6 +35,11 @@ export default defineConfig({
     {
       name: 'angular-form-trial',
       configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url !== '/') return next();
+          res.writeHead(302, { Location: '/angular' });
+          res.end();
+        });
         server.middlewares.use('/angular', async (req, res, next) => {
           if (req.url !== '/') return next();
           try {

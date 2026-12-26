@@ -7,7 +7,8 @@ test('SSR and hydration reuse the five hosts', async ({ page }) => {
     if (msg.type() === 'error' || msg.text().includes('NG05'))
       errors.push(msg.location().url + msg.text());
   });
-  const response = await page.goto('/angular');
+  const response = await page.goto('/');
+  await expect(page).toHaveURL('/angular');
   const html = await response!.text();
   expect(html.match(/<lit-slider/g)?.length, html.slice(0, 600)).toBe(5);
   expect(html).toContain('ngh=');
