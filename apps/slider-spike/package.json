@@ -4,7 +4,7 @@
   "type": "module",
   "web-types": "./web-types.json",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --open",
     "react": "vite --config react/vite.config.ts --host 127.0.0.1 --port 4176 --strictPort --bypass-lock --open",
     "react:test": "playwright test --config react/playwright.config.ts",
     "angular": "vite --config angular/vite.config.ts --host 127.0.0.1 --port 4174 --strictPort --bypass-lock --open",
