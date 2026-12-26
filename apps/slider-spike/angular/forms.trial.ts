@@ -8,7 +8,8 @@ test('SSR and hydration reuse the five hosts', async ({ page }) => {
       errors.push(msg.location().url + msg.text());
   });
   const response = await page.goto('/');
-  await expect(page).toHaveURL('/angular');
+  await expect(page).toHaveURL('/');
+  expect(response!.request().redirectedFrom()).toBeNull();
   const html = await response!.text();
   expect(html.match(/<lit-slider/g)?.length, html.slice(0, 600)).toBe(5);
   expect(html).toContain('ngh=');
@@ -21,7 +22,7 @@ test('SSR and hydration reuse the five hosts', async ({ page }) => {
 const signals = ['Signal Forms + CVA', 'Signal Forms + FormValueControl'];
 
 test('Signal Forms fields commit independently', async ({ page }) => {
-  await page.goto('/angular');
+  await page.goto('/');
   const [cva, native] = signals.map((name) => page.locator('section').filter({ hasText: name }));
   await expect(native.locator('signal-slider > lit-slider')).toHaveCount(1);
   await native.getByRole('slider').press('End');
@@ -32,7 +33,7 @@ test('Signal Forms fields commit independently', async ({ page }) => {
 
 for (const name of signals) {
   test(name + ' read-only keeps focus and rejects editing', async ({ page }) => {
-    await page.goto('/angular');
+    await page.goto('/');
     const host = page.locator('section').filter({ hasText: name }).locator('lit-slider');
     const rail = host.getByRole('slider');
     await page.getByText('Signal Forms: Read only').click();
@@ -51,7 +52,7 @@ for (const name of signals) {
 }
 for (const name of ['Direct binding', 'Reactive Forms', 'Template-driven', ...signals]) {
   test(name + ' FR-005 reset with unchanged value cancels flight', async ({ page }) => {
-    await page.goto('/angular');
+    await page.goto('/');
     const host = page.locator('section').filter({ hasText: name }).locator('lit-slider');
     const rail = host.getByRole('slider');
     await rail.press('End');
@@ -63,7 +64,7 @@ for (const name of ['Direct binding', 'Reactive Forms', 'Template-driven', ...si
   });
 
   test(name + ' FR-002–008 model, touch, validation and reset', async ({ page }) => {
-    await page.goto('/angular');
+    await page.goto('/');
     await expect(page.locator('body')).toHaveAttribute('data-reused', 'true');
     const card = page.locator('section').filter({ hasText: name });
     const host = card.locator('lit-slider'),

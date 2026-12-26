@@ -7,13 +7,8 @@ export default defineConfig({
     {
       name: 'react-form-trial',
       configureServer(server) {
-        server.middlewares.use((req, res, next) => {
-          if (req.url !== '/') return next();
-          res.writeHead(302, { Location: '/react' });
-          res.end();
-        });
-        server.middlewares.use('/react', async (req, res, next) => {
-          if (req.url !== '/') return next();
+        server.middlewares.use(async (req, res, next) => {
+          if (req.url?.split('?')[0] !== '/') return next();
           try {
             const { render } = await server.ssrLoadModule('/react/server.tsx');
             res.setHeader('Content-Type', 'text/html; charset=utf-8');

@@ -4,7 +4,7 @@
 of the same [Lit slider](../lit.ts) in React 19.3.1 and React Hook Form 7.94.0.
 
 From the workspace root, run `pnpm --filter slider-spike react` and open
-[the demo](http://127.0.0.1:4176/react). Run
+[the demo](http://127.0.0.1:4176/). Run
 `pnpm --filter slider-spike react:test` with Chrome installed for the
 [browser checks](forms.trial.ts). The workspace build type-checks TSX,
 including a [negative JSX case](jsx.types.tsx). Vite builds the original

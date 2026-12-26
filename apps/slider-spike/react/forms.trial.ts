@@ -10,7 +10,7 @@ async function countChanges(host: Locator) {
 }
 
 test('FR-002 controlled parent rejects a commit without echoing it', async ({ page }) => {
-  await page.goto('/react');
+  await page.goto('/');
   const card = page.locator('section').filter({ has: page.getByLabel('Reject changes') });
   await card.getByLabel('Reject changes').check();
   const host = card.locator('lit-slider');
@@ -28,7 +28,7 @@ for (const action of ['Disable', 'Write 75']) {
   test('FR-004, FR-008 interrupt flight with ' + action, async ({ page }) => {
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
-    await page.goto('/react');
+    await page.goto('/');
     const form = page.locator('form');
     const host = form.locator('lit-slider');
     const rail = host.getByRole('slider');
@@ -59,7 +59,8 @@ test('SSR hosts survive hydration and receive non-default properties', async ({ 
     if (m.type() === 'error') errors.push(m.text());
   });
   const response = await page.goto('/');
-  await expect(page).toHaveURL('/react');
+  await expect(page).toHaveURL('/');
+  expect(response!.request().redirectedFrom()).toBeNull();
   expect((await response!.text()).match(/<lit-slider/g)).toHaveLength(3);
   await expect(page.locator('body')).toHaveAttribute('data-reused', 'true', { timeout: 10000 });
   await expect(page.getByRole('slider')).toHaveCount(3);
@@ -70,7 +71,7 @@ test('SSR hosts survive hydration and receive non-default properties', async ({ 
 
 for (const name of ['controlled', 'uncontrolled', 'wrapper']) {
   test(name + ' FR-002, FR-003, FR-007 commit, focus exit and silent writes', async ({ page }) => {
-    await page.goto('/react');
+    await page.goto('/');
     const card =
       name === 'wrapper'
         ? page.locator('form')
@@ -102,7 +103,7 @@ for (const name of ['controlled', 'uncontrolled', 'wrapper']) {
   });
 
   test(name + ' FR-005, FR-008 reset and host writes cancel a pending launch', async ({ page }) => {
-    await page.goto('/react');
+    await page.goto('/');
     const card = page
       .locator('main > div > section, main > div > form')
       .nth(['controlled', 'uncontrolled', 'wrapper'].indexOf(name));
@@ -121,7 +122,7 @@ for (const name of ['controlled', 'uncontrolled', 'wrapper']) {
 }
 
 test('FR-004, FR-006 validation, focus, disabled submission and host writes', async ({ page }) => {
-  await page.goto('/react');
+  await page.goto('/');
   const form = page.locator('form'),
     rail = form.getByRole('slider');
   await form.getByText('Submit', { exact: true }).click();
