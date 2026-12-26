@@ -35,8 +35,8 @@ export default defineConfig({
     {
       name: 'angular-form-trial',
       configureServer(server) {
-        server.middlewares.use('/angular', async (req, res, next) => {
-          if (req.url !== '/') return next();
+        server.middlewares.use(async (req, res, next) => {
+          if (req.url?.split('?')[0] !== '/') return next();
           try {
             const { render } = await server.ssrLoadModule('/angular/server.ts');
             const html = await render();

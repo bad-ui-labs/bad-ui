@@ -2,9 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "angularCompilerOptions": { "strictTemplates": true },
   "compilerOptions": {
+    "jsx": "react-jsx",
     "types": ["vite/client", "node"],
     "skipLibCheck": true,
     "experimentalDecorators": true
   },
-  "include": ["*.ts", "angular/*.ts"]
+  "include": ["*.ts", "angular/*.ts", "react/*.ts", "react/*.tsx"]
 }

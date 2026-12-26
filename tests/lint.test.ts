@@ -63,9 +63,13 @@ test('fixes spacing around constructors and methods without ordering ordinary cl
   expect(result.errorCount).toBe(0);
 });
 
-test('typed lint distinguishes deprecated Signal Forms overloads', async () => {
-  const [result] = await eslint.lintText(
-    `
+// The first typed lint loads the spike's TypeScript project alongside CI builds.
+test(
+  'typed lint distinguishes deprecated Signal Forms overloads',
+  { timeout: 15_000 },
+  async () => {
+    const [result] = await eslint.lintText(
+      `
  import {disabled,readonly as readOnlyRule,form} from '@angular/forms/signals';
  import {signal} from '@angular/core';
 
@@ -76,13 +80,14 @@ test('typed lint distinguishes deprecated Signal Forms overloads', async () => {
    readOnlyRule(path,{when:()=>true});
  });
  `,
-    { filePath: 'apps/slider-spike/angular/app.ts' },
-  );
-  expect(result.messages.map((message) => message.ruleId)).toEqual([
-    '@typescript-eslint/no-deprecated',
-    '@typescript-eslint/no-deprecated',
-  ]);
-});
+      { filePath: 'apps/slider-spike/angular/app.ts' },
+    );
+    expect(result.messages.map((message) => message.ruleId)).toEqual([
+      '@typescript-eslint/no-deprecated',
+      '@typescript-eslint/no-deprecated',
+    ]);
+  },
+);
 
 test('separates the last import and nested test declarations from adjacent statements', async () => {
   const expected = `import 'setup';

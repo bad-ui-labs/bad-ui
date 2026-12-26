@@ -11,7 +11,7 @@ development fixture. The default Vite build still ships only the comparison page
 From the root with the pinned Node and pnpm versions, run `pnpm install --frozen-lockfile`.
 Run `pnpm --filter slider-spike angular:test` with port 4175 free.
 For manual testing run `pnpm --filter slider-spike angular` and open
-[the trial](http://127.0.0.1:4174/angular). The tests use a separate server.
+[the trial](http://127.0.0.1:4174/). The tests use a separate server.
 
 Press End on a rail. The prediction is 100 while the model stays invalid at 50.
 Tab to Launch and press Enter. Only the landing makes the model valid. Tab out to

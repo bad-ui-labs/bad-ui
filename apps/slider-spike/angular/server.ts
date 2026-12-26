@@ -15,9 +15,9 @@ export function render() {
       ),
     {
       document:
-        '<!doctype html><html lang="en"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Angular · Bad UI</title></head><body><spike-root></spike-root><script type="module" src="/angular/client.ts"></script></body></html>',
+        '<!doctype html><html lang="en"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/demo.css" /><title>Slingshot Slider · Angular</title></head><body><spike-root></spike-root><script type="module" src="/angular/client.ts"></script></body></html>',
       allowedHosts: ['127.0.0.1'],
-      url: 'http://127.0.0.1:4174/angular',
+      url: 'http://127.0.0.1:4174/',
     },
   );
 }
