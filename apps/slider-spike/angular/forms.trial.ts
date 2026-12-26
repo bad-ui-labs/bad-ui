@@ -4,8 +4,9 @@ test('SSR and hydration reuse the five hosts', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.text().includes('NG05'))
+    if (msg.type() === 'error' || msg.text().includes('NG05')) {
       errors.push(msg.location().url + msg.text());
+    }
   });
   const response = await page.goto('/');
   await expect(page).toHaveURL('/');
@@ -79,9 +80,9 @@ for (const name of ['Direct binding', 'Reactive Forms', 'Template-driven', ...si
     await expect(status).toHaveText('50 · invalid · untouched');
     await rail.press('End');
     await expect(host).toHaveJSProperty('previewValue', 100);
-    await host.getByText('Launch').focus();
+    await host.getByRole('button', { name: 'Launch' }).focus();
     await expect(status).toHaveText('50 · invalid · untouched');
-    await host.getByText('Launch').press('Enter');
+    await host.getByRole('button', { name: 'Launch' }).press('Enter');
     await expect(status).toHaveText('100 · valid · untouched');
     await page.getByText('Write 75').focus();
     await expect(status).toHaveText('100 · valid · touched');

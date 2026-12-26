@@ -1,6 +1,13 @@
 :host {
   display: block;
 }
+#error {
+  margin: 12px 0 0;
+  color: #a12d13;
+}
+#error:empty {
+  display: none;
+}
 output,
 small {
   font: 600 15px monospace;

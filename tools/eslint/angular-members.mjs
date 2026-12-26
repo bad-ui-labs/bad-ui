@@ -55,8 +55,12 @@ function angularImport(identifier, source) {
     const binding = scope.set.get(identifier.name);
     if (!binding) continue;
     const definition = binding.defs[0];
-    if (definition?.type === 'ImportBinding' && definition.parent.source.value === '@angular/core')
+    if (
+      definition?.type === 'ImportBinding' &&
+      definition.parent.source.value === '@angular/core'
+    ) {
       return definition.node;
+    }
     return;
   }
 }
@@ -103,8 +107,9 @@ export default {
       ClassBody(body) {
         if (
           !body.parent.decorators?.some((d) => angularClasses.has(angularApi(d.expression, source)))
-        )
+        ) {
           return;
+        }
         let previous;
         for (const member of body.body) {
           if (!member.key) continue;

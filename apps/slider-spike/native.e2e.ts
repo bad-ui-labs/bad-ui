@@ -102,7 +102,7 @@ test('FR-007 focus moves within the shadow tree before one boundary exit', async
     );
   });
   await rail.focus();
-  await page.getByText('Launch').focus();
+  await page.getByRole('button', { name: 'Launch' }).focus();
   await expect(page.locator('native-slider')).toHaveAttribute('data-exits', '0');
   await page.getByLabel('Confirm submission').focus();
   await expect(page.locator('native-slider')).toHaveAttribute('data-exits', '1');

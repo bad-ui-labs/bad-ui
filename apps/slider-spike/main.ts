@@ -9,7 +9,7 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
   let changes = 0;
   let touched = false;
   const show = () => {
-    status.textContent = `Host: ${value} · ${value >= 60 ? 'valid' : 'invalid'} · ${changes} commits · ${touched ? 'touched' : 'untouched'}`;
+    status.textContent = `Host: ${value} · ${value >= Number(control.dataset.min) ? 'valid' : 'invalid'} · ${changes} commits · ${touched ? 'touched' : 'untouched'}`;
   };
   control.addEventListener('change', () => {
     value = control.value;

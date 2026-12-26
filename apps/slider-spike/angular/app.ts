@@ -103,8 +103,11 @@ export class App {
 
   toggle() {
     this.locked.update((v) => !v);
-    if (this.locked()) this.reactive.disable();
-    else this.reactive.enable();
+    if (this.locked()) {
+      this.reactive.disable();
+    } else {
+      this.reactive.enable();
+    }
   }
 
   reset(model: NgModel) {
