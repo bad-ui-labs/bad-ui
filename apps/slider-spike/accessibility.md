@@ -24,6 +24,12 @@ Safari and Firefox remain unverified.
 
 ## Shadow DOM trade-offs
 
+Both renderers remove the rail's tabindex and disable the internal buttons
+synchronously when disabled, including before Lit renders its next update.
+Disabling clears existing focus. Tab, pointer clicks and focus() cannot move
+focus back to the disabled rail. It remains exposed as a disabled slider.
+Read-only keeps the rail focusable and blocks editing.
+
 Vanilla and Lit both use open shadow roots. A document rule changes the
 ordinary Reset both button but leaves internal buttons unchanged. This
 isolates the controls from host resets. It also blocks ordinary theme

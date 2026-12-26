@@ -78,6 +78,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
 
     set disabled(v: boolean) {
       this.blocked = v;
+      this.syncFocus();
       this.cancel();
     }
 
@@ -87,6 +88,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
 
     set readOnly(v: boolean) {
       this.locked = v;
+      this.syncFocus();
       this.cancel();
     }
 
@@ -95,6 +97,20 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     }
 
     protected refresh() {}
+
+    // Focusability must change synchronously, even before Lit's next render.
+    protected syncFocus() {
+      const root = this.shadowRoot;
+      const rail = root?.querySelector<HTMLElement>('[role=slider]');
+      if (!root || !rail) return;
+      const active = root.activeElement;
+      if (this.disabled) rail.removeAttribute('tabindex');
+      else rail.tabIndex = 0;
+      root.querySelectorAll('button').forEach((button) => {
+        button.disabled = this.disabled || this.readOnly;
+      });
+      if (this.disabled && active instanceof HTMLElement) active.blur();
+    }
 
     protected get instructions() {
       return 'Arrows pull. Shift plus arrows adjusts the landing. Enter or Space launches. Escape cancels.';
@@ -134,6 +150,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     }
 
     protected connect() {
+      this.syncFocus();
       const root = this.shadowRoot!;
       this.listeners = new AbortController();
       const options = { signal: this.listeners.signal };

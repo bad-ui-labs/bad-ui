@@ -37,7 +37,6 @@ class NativeSlider extends VanillaSlider {
 
   formDisabledCallback(disabled: boolean) {
     super.disabled = disabled;
-    this.rail.inert = disabled;
     this.sync();
   }
 

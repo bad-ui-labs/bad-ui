@@ -1,9 +1,68 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
+import type { Control } from './vanilla';
 
 for (const renderer of ['Vanilla', 'Lit']) {
   const tag = renderer.toLowerCase() + '-slider';
+
+  test(renderer + ' FR-004 disabled clears and rejects focus', async ({ page }) => {
+    await page.goto('/');
+    const host = page.locator(tag);
+    const rail = host.getByRole('slider');
+    await rail.focus();
+    await expect(rail).toBeFocused();
+    const immediate = await host.evaluate((el) => {
+      const root = el.shadowRoot!;
+      (el as Control).disabled = true;
+      const retained = root.activeElement !== null;
+      root.querySelector<HTMLElement>('[role=slider]')!.focus();
+      return { retained, refocused: root.activeElement !== null };
+    });
+    expect(immediate).toEqual({ retained: false, refocused: false });
+    await expect(rail).toHaveAttribute('aria-disabled', 'true');
+    const hasFocus = () => host.evaluate((el) => el.shadowRoot!.activeElement !== null);
+    expect.soft(await hasFocus(), 'existing focus').toBe(false);
+    await rail.blur();
+    await rail.focus();
+    expect.soft(await hasFocus(), 'programmatic focus').toBe(false);
+    await rail.blur();
+    await rail.scrollIntoViewIfNeeded();
+    const box = (await rail.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    expect.soft(await hasFocus(), 'pointer focus').toBe(false);
+    const previous =
+      renderer === 'Lit'
+        ? page.locator('vanilla-slider').getByLabel('Increase')
+        : page.getByText('Reset both');
+    await previous.focus();
+    await page.keyboard.press('Tab');
+    expect(await hasFocus(), 'keyboard focus').toBe(false);
+    await host.evaluate((el) => {
+      (el as Control).disabled = false;
+    });
+    await expect(rail).toHaveAttribute('aria-disabled', 'false');
+    await previous.focus();
+    await page.keyboard.press('Tab');
+    await expect(rail).toBeFocused();
+  });
+
+  test(renderer + ' NFR-002 read-only keeps focus and rejects edits', async ({ page }) => {
+    await page.goto('/');
+    const host = page.locator(tag);
+    const rail = host.getByRole('slider');
+    await rail.focus();
+    await host.evaluate((el) => {
+      (el as Control).readOnly = true;
+    });
+    await expect(rail).toHaveAttribute('aria-readonly', 'true');
+    await expect(rail).toBeFocused();
+    await rail.blur();
+    await rail.focus();
+    await expect(rail).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(host).toHaveJSProperty('previewValue', null);
+  });
 
   test(renderer + ' NFR-002 keyboard, error, preview and shadow focus', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

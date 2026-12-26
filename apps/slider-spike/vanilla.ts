@@ -37,7 +37,6 @@ export class VanillaSlider extends slider(HTMLElement) {
   protected override refresh() {
     const v = this.view;
     const rail = this.root.querySelector<HTMLElement>('[role=slider]')!;
-    rail.tabIndex = this.disabled ? -1 : 0;
     rail.setAttribute('aria-label', this.dataset.label ?? 'Slingshot');
     rail.setAttribute('aria-invalid', String(!!this.errorMessage));
     this.root.querySelector('#error')!.textContent = this.errorMessage;
@@ -49,9 +48,6 @@ export class VanillaSlider extends slider(HTMLElement) {
     this.root.querySelector('output')!.textContent = v.label;
     this.root.querySelector('small')!.textContent = v.turns;
     this.root.querySelector('em')!.hidden = this.previewValue === null;
-    this.root
-      .querySelectorAll('button')
-      .forEach((b) => (b.disabled = this.disabled || this.readOnly));
   }
 }
 customElements.define('vanilla-slider', VanillaSlider);

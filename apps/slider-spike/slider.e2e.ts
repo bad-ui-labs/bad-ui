@@ -251,7 +251,8 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       });
       await page.mouse.up();
       await expect(host).toHaveJSProperty('previewValue', null);
-      await expect(host.getByRole('slider')).toHaveAttribute('tabindex', '-1');
+      await expect(host.getByRole('slider')).not.toHaveAttribute('tabindex');
+      await expect(host.getByRole('slider')).not.toBeFocused();
       await expect(host.getByRole('slider')).toHaveCSS('cursor', 'not-allowed');
     });
 
