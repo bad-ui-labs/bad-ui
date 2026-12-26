@@ -1,0 +1,72 @@
+# Component architecture
+
+[ADR-0003](decisions/0003-component-architecture.md) selects a Lit Web Component
+as the first implementation. The [spike](research/component-architecture-spike.md)
+provides evidence from private experiments. The library has yet to ship.
+
+## One control, several hosts
+
+Build [Slingshot Slider](specs/slingshot-slider.md) once in strict TypeScript.
+HTML uses the element directly. Framework adapters consume its typed DOM
+interface. They do not reimplement motion, validation timing or focus handling.
+
+| Layer                   | Responsibility                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Lit element             | Render in an open shadow root. Own pointer and keyboard interaction, preview, committed value, accessible feedback, focus and cleanup. |
+| Native form integration | Use ElementInternals for submission, intrinsic validity, reset and fieldset disabling.                                                 |
+| Host application        | Own business validation, form flags, acceptance of changes and submission policy.                                                      |
+| Framework adapters      | Translate property writes, commits, reset, focus and availability according to the [control contract](component-contract.md).          |
+
+Build and verify the element with native forms first. The spike used Vanilla
+for ElementInternals, so repeat those tests on Lit. Then add Angular support
+through a standalone ControlValueAccessor directive, followed by React examples
+and a thin typed wrapper. Check both adapters in real forms, including hydration
+and duplicate submission. Evaluate direct use before adding adapters for Vue,
+Svelte or any other framework. Those integrations are possible future work.
+
+## Workspace and reuse
+
+Keep deployable demos and integration fixtures under `apps/`. Put the library
+and future adapters under `libs/`. Keep the private comparison fixtures available
+as test references. The production element must not import application code.
+
+Share behavior across hosts through the element itself. Keep slider motion
+local to the slider. When another control needs identical behavior, consider
+an internal helper with focused tests. A separately versioned shared core
+requires a consumer that needs that API independently. None is planned now.
+
+## Storybook
+
+Start with one Web Components catalog for the visual states and interactions
+shared by every host. [Issue #29](https://github.com/bad-ui-labs/bad-ui/issues/29)
+uses the prototype until the library element is ready. Keep Angular and React
+form and SSR fixtures as integration tests. Add framework-specific stories
+when an adapter needs an interactive example, such as Angular touched state
+or React controlled rejection. Avoid copying the full visual matrix per host.
+
+## Distribution
+
+Start with one npm package for Web Components. It has one version and one
+release for the collection. A consumer installs the package once and chooses
+which controls to import through public subpaths declared in package exports.
+Installing the archive downloads the collection. A production bundle should
+include only the selected controls and their reachable dependencies.
+
+For example, these names illustrate the intended split. They are provisional
+and do not refer to a published package.
+
+```ts
+// Browser entry for an application using only the slider.
+import '@bad-ui-labs/components/slingshot-slider/register';
+```
+
+The registration entry defines the selected tag. A definition-only entry
+allows explicit registration. Server-safe exports must load in Node without
+DOM globals. A root import must not eagerly register the collection.
+HTML consumers should need neither Angular nor React. Decide adapter packaging
+and supported framework versions when preparing each integration.
+
+Before publication, verify [tree shaking #38](https://github.com/bad-ui-labs/bad-ui/issues/38),
+[duplicate registration #39](https://github.com/bad-ui-labs/bad-ui/issues/39)
+and [SSR-safe imports #40](https://github.com/bad-ui-labs/bad-ui/issues/40)
+against packed artifacts in independent consumers.

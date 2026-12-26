@@ -3,8 +3,8 @@
 [Issue #28](https://github.com/bad-ui-labs/bad-ui/issues/28) asks whether one
 implementation can serve HTML, Angular and React. The evidence below comes
 from the private slider trials through [PR #37](https://github.com/bad-ui-labs/bad-ui/pull/37).
-[ADR-0003](../decisions/0003-component-architecture.md) proposes a direction
-for review. [ADR-0002](../decisions/0002-angular-first.md) is still in effect.
+[ADR-0003](../decisions/0003-component-architecture.md) records the decision
+that superseded [ADR-0002](../decisions/0002-angular-first.md).
 
 ## Reproduce
 

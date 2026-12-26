@@ -4,9 +4,9 @@
 
 Pull away from the desired value and release to launch the thumb. One numeric
 control exercises pointer capture, keyboard input, motion interruption and form
-updates without calendar or text parsing. Use this same experiment for vanilla
-Custom Elements and Lit. Slingshot Slider is the first planned library component.
-The production implementation and API remain open.
+updates without calendar or text parsing. The spike compared Vanilla and Lit.
+[ADR-0003](../decisions/0003-component-architecture.md) selects Lit for the
+first library component. The public API remains open.
 
 ## Shared fixture
 

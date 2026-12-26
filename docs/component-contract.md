@@ -1,8 +1,8 @@
 # Shared form control contract
 
-**Draft for the architecture spike.** This document describes observable
-behavior across renderers and form integrations. The names below describe
-concepts. Specific event names, classes and package boundaries remain open.
+This contract describes observable behavior across the Web Component and
+its form integrations. See the [architecture](architecture.md) for ownership.
+The names below describe concepts. Public event and class names remain open.
 See the [constitution](constitution.md) and [baseline requirements](requirements.md).
 
 ## Who receives a change?
@@ -33,6 +33,12 @@ behavior and commit point. Preserve valid values such as zero and empty strings.
 separately, for example to display a moving slider label. A preview alone
 must not trigger a form value change, validation request or dirty transition.
 
+During settling, submission uses the last committed value. On landing or
+host write, synchronize the value, native submission entry and validity
+before notifying observers, including listeners for a cleared preview.
+If a controlled parent rejects a commit, restore its accepted value silently
+even when the bound property has not changed.
+
 | Elastic slider example          | value | previewValue | Host notification |
 | ------------------------------- | ----- | ------------ | ----------------- |
 | Idle                            | 50    | absent       | None              |
@@ -54,11 +60,14 @@ Release pointer capture and invalidate stale callbacks. No old animation may
 overwrite a newer value, even if it completes after the control is enabled again.
 
 - **Host write:** display the supplied value immediately without echoing a user
-  change. The host controls its own notifications and form flags.
+  change. The host controls its own notifications and form flags. An explicit
+  same-value write or reset must still interrupt motion. Where a binding skips
+  equal values, provide a command or signal that conveys the interruption.
 - **Reset:** use the host's reset value when supplied, otherwise restore the
   default. Clear transient state without emitting a user commit.
-- **Disabled:** prevent user edits and focus, retain the committed value and
-  accept host writes. Exclude disabled fields from native submission.
+- **Disabled:** clear existing focus and prevent keyboard, pointer and
+  programmatic focus synchronously. Block edits, retain the committed value
+  and accept host writes. Exclude disabled fields from native submission.
 - **Read-only, where supported:** prevent user edits while retaining focusability,
   host writes and normal submission eligibility.
 - **Removal:** release listeners, observers, timers and animation resources.
@@ -87,8 +96,7 @@ Offer difficulty levels only when they change a meaningful part of the
 interaction. For example, a slider could vary its damping. Document the
 default and supported levels per control. Every standard level must preserve
 the value domain, deliberate completion, accessibility and form semantics.
-Chance-based exceptions follow the separate FR-001 policy and are outside
-this spike.
+Chance-based exceptions follow the separate FR-001 policy.
 
 ## Shared verification scenarios
 
@@ -106,13 +114,11 @@ the visible result and the sequence of notifications. Explain any exclusions.
 | FR-007      | Move focus between internal parts and then outside. Only the exit signals a boundary blur to the adapter.              |
 | FR-008      | Write 10 while the slider is moving toward 67. Wait for pending callbacks and verify 10 remains without a late commit. |
 
-## Questions for the spike
+## Integration checks
 
-- Which events expose preview and commit without double notifications?
-- Would an opt-in live update mode belong in the control or an adapter?
-  How would cancellation work after the host has observed a live update?
-- How should submission during settling and a second gesture during motion behave?
-- Which scenarios merit reusable contract tests after the first implementation?
-
-Defer global configuration, shared base classes and a public core package
-until a concrete use case justifies them.
+Repeat the scenarios in each supported host. Check the native form entry
+inside the preview-clear callback, interrupt a flight with the current value,
+reject a controlled change and try to refocus a disabled field immediately.
+Check that a framework inside a native form produces a single submission
+entry. Define gesture replacement in each component specification.
+Any future live update mode needs explicit cancellation semantics.

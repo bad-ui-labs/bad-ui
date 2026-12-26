@@ -1,11 +1,10 @@
 # 0003 · Build Slingshot Slider as a Lit Web Component
 
-**Status** — Proposed
+**Status** — Accepted
 
-[Issue #28](https://github.com/bad-ui-labs/bad-ui/issues/28) requires maintainer
-review. Acceptance would supersede the Angular-first direction in
-[ADR-0002](0002-angular-first.md) and keep strict TypeScript and
-[ADR-0001](0001-workspace.md). Until then ADR-0002 remains accepted.
+Accepted after maintainer review in [Issue #28](https://github.com/bad-ui-labs/bad-ui/issues/28).
+Supersedes [ADR-0002](0002-angular-first.md). Strict TypeScript and
+[ADR-0001](0001-workspace.md) remain in effect.
 
 ## Context
 
@@ -14,7 +13,7 @@ consistently in HTML, Angular and React. A landing, cancellation or reset
 must have one meaning across all three. The [spike report](../research/component-architecture-spike.md)
 records what was tested and which combinations remain unverified.
 
-## Proposed decision
+## Decision
 
 1. Build one Lit-based custom element in strict TypeScript under `libs/`.
    Keep one open shadow root, one interaction implementation and a typed
@@ -38,17 +37,17 @@ records what was tested and which combinations remain unverified.
 
 ## Alternatives and trade-offs
 
-| Choice                                 | Benefit                                                                                         | Cost and reason to revisit                                                                                                                                         |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Angular-first, as accepted in ADR-0002 | Native Angular templates, forms and dependency injection with one primary consumer.             | HTML and React reuse would need an additional distribution path. Prefer this if Angular becomes the sole target. No equivalent Angular-native bundle was measured. |
-| Vanilla Custom Elements                | Same interaction checks, synchronous DOM updates and 3420 gzip bytes for the standalone slider. | More manual synchronization of attributes and markup. Prefer this if the first-load cost outweighs template maintenance or Lit integration fails.                  |
-| Lit Custom Elements, proposed          | Declarative bindings and demonstrated Angular and React host integration.                       | 8712 gzip bytes standalone, a 5292-byte premium over Vanilla. Updates are asynchronous. Native form behavior still needs verification on Lit.                      |
-| Separate native framework components   | Framework-specific ergonomics and rendering.                                                    | Independent focus, motion and cancellation paths require repeated fixes and parity tests. Revisit if an adapter cannot preserve the contract.                      |
+| Choice                               | Benefit                                                                                         | Cost and reason to revisit                                                                                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Angular-first (ADR-0002)             | Native Angular templates, forms and dependency injection with one primary consumer.             | HTML and React reuse would need an additional distribution path. Prefer this if Angular becomes the sole target. No equivalent Angular-native bundle was measured. |
+| Vanilla Custom Elements              | Same interaction checks, synchronous DOM updates and 3420 gzip bytes for the standalone slider. | More manual synchronization of attributes and markup. Prefer this if the first-load cost outweighs template maintenance or Lit integration fails.                  |
+| Lit Custom Elements (selected)       | Declarative bindings and demonstrated Angular and React host integration.                       | 8712 gzip bytes standalone, a 5292-byte premium over Vanilla. Updates are asynchronous. Native form behavior still needs verification on Lit.                      |
+| Separate native framework components | Framework-specific ergonomics and rendering.                                                    | Independent focus, motion and cancellation paths require repeated fixes and parity tests. Revisit if an adapter cannot preserve the contract.                      |
 
 The measured incremental Lit cost was 3182 gzip bytes when the consumer
 already used the tested Lit exports. A new consumer cannot assume that saving.
 Similar frame cadence gives no performance reason to prefer either renderer.
-The recommendation prioritizes keeping markup and bindings together across
+The decision prioritizes keeping markup and bindings together across
 multiple integrations. It accepts the measured first-load premium.
 
 ## Integration boundaries
@@ -85,6 +84,6 @@ size on the production artifact. Record real device and screen reader coverage
 before claiming support. Reopen the renderer choice if these checks expose
 a blocker that the Vanilla implementation avoids.
 
-After maintainer review, record the outcome in the ADR index, update ADR-0002
-if superseded, reconcile the contract and architecture overview, and update
-the roadmap. This proposal alone does not approve a release.
+See the [architecture overview](../architecture.md) for implementation order
+and the [control contract](../component-contract.md) for observable behavior.
+Release approval remains separate.

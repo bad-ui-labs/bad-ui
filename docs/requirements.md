@@ -11,7 +11,7 @@ submission for a button that only triggers an action. Keep IDs stable.
 
 ## Functional requirements
 
-See the [draft form control contract](component-contract.md) for interaction
+See the [form control contract](component-contract.md) for interaction
 semantics and shared verification scenarios.
 
 | ID     | Required behavior                                                                                                             | Verification example                                                                                                                                                   |
@@ -46,10 +46,8 @@ understand the challenge, operate it and leave it.
 | NFR-005 | Documented package entry points work outside the monorepo.                                                                                           | Install the packed artifact in a clean consumer and run the documented import without workspace aliases.                                                                                                                |
 | NFR-006 | Adapt layout and input to supported devices, browsers and platforms. Keep actions reachable without hover or precise dragging.                       | Repeat the same task on a touch phone in both orientations and a desktop browser with a mouse and keyboard. At 200% zoom, verify controls and feedback remain visible and usable. Record platforms tested and any gaps. |
 
-## Decisions still open
+## Architecture and open decisions
 
-The architecture spike will test a Web Component against native forms and
-Angular and React consumers. Compare direct use with adapters before deciding
-which integrations to ship. A public core package, rendering library and
-minimum framework versions remain open. Storybook is planned for interactive
-examples and review. Its renderer and hosting are undecided.
+The [architecture](architecture.md) starts with Lit Web Components and
+one Web Components Storybook. Exact package exports, supported framework
+versions and Storybook hosting remain open.
