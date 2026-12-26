@@ -6,7 +6,8 @@ For direct JSX and React Hook Form, see [React forms and hydration](react/README
 For [issue #22](https://github.com/bad-ui-labs/bad-ui/issues/22), both tags implement
 the [same fixture](../../docs/specs/slingshot-slider.md) and follow the
 [form contract](../../docs/component-contract.md). This private app uses a simulated
-host with a minimum of 60. It does not implement native form submission.
+host with a minimum of 60. The separate [native form trial](native.md)
+uses the Vanilla implementation and real HTML submission.
 
 ## Reproduce
 

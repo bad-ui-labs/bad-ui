@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Slingshot Slider · Native HTML</title>
+    <link rel="stylesheet" href="/demo.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Slingshot Slider · Native HTML</h1>
+      <p>
+        Land at 60 or higher and confirm to submit. Only the last landing is sent. Submission
+        reloads this page with the values in the URL.
+      </p>
+      <div class="actions">
+        <button id="write" type="button">Write 75</button>
+        <label><input type="checkbox" id="lock" /> Disable score fieldset</label>
+      </div>
+      <form class="demo-grid" action="/native.html" method="get" autocomplete="off">
+        <fieldset>
+          <legend>Score</legend>
+          <native-slider name="score" min="60" required></native-slider>
+          <output id="state"></output>
+        </fieldset>
+        <section>
+          <h2>Submission</h2>
+          <native-confirm name="confirmed" required></native-confirm>
+          <div class="actions">
+            <button type="submit">Submit</button>
+            <button type="reset">Reset</button>
+          </div>
+          <p>Last submission</p>
+          <output id="result"></output>
+        </section>
+      </form>
+    </main>
+    <script type="module" src="/native.ts"></script>
+  </body>
+</html>

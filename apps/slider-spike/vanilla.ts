@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-class VanillaSlider extends slider(HTMLElement) {
+export class VanillaSlider extends slider(HTMLElement) {
   private root = this.attachShadow({ mode: 'open' });
 
   constructor() {
