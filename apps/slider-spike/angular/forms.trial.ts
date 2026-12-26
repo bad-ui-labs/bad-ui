@@ -4,8 +4,9 @@ test('SSR and hydration reuse the five hosts', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.text().includes('NG05'))
+    if (msg.type() === 'error' || msg.text().includes('NG05')) {
       errors.push(msg.location().url + msg.text());
+    }
   });
   const response = await page.goto('/');
   await expect(page).toHaveURL('/');

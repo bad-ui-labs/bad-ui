@@ -104,8 +104,11 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       const rail = root?.querySelector<HTMLElement>('[role=slider]');
       if (!root || !rail) return;
       const active = root.activeElement;
-      if (this.disabled) rail.removeAttribute('tabindex');
-      else rail.tabIndex = 0;
+      if (this.disabled) {
+        rail.removeAttribute('tabindex');
+      } else {
+        rail.tabIndex = 0;
+      }
       root.querySelectorAll('button').forEach((button) => {
         button.disabled = this.disabled || this.readOnly;
       });
@@ -166,8 +169,9 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
             e.button !== 0 ||
             !e.isPrimary ||
             this.drag
-          )
+          ) {
             return;
+          }
           e.preventDefault();
           this.cancel();
           rail.focus();

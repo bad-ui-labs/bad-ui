@@ -63,6 +63,10 @@ check that `pnpm exec nx show projects --with-target=lint` includes it.
 
 ### Spacing, class layout and Angular APIs
 
+Use braces for multiline conditionals and loops and for every branch of an
+`if` / `else if` / `else` chain, even when each branch fits on one line.
+A standalone guard such as `if (!rail) return;` can omit braces.
+
 Leave a blank line after the last import and around test declarations, methods
 and constructors. This includes nested tests. ESLint can fix spacing
 with `pnpm exec eslint --fix <file>`. Review field dependencies before

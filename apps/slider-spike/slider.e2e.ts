@@ -183,10 +183,11 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
           if (action === 'reset') s.reset();
           if (action === 'disable') s.disabled = true;
           if (action === 'remove') s.remove();
-          if (action === 'escape')
+          if (action === 'escape') {
             s.shadowRoot!.activeElement!.dispatchEvent(
               new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
             );
+          }
           await new Promise((resolve) => setTimeout(resolve, 350));
           return [s.value, s.previewValue, changes];
         }, action);

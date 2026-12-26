@@ -64,8 +64,9 @@ test('SSR hosts survive hydration and receive non-default properties', async ({ 
   expect((await response!.text()).match(/<lit-slider/g)).toHaveLength(3);
   await expect(page.locator('body')).toHaveAttribute('data-reused', 'true', { timeout: 10000 });
   await expect(page.getByRole('slider')).toHaveCount(3);
-  for (const host of await page.locator('lit-slider').all())
+  for (const host of await page.locator('lit-slider').all()) {
     await expect(host).toHaveJSProperty('value', 35);
+  }
   expect(errors).toEqual([]);
 });
 

@@ -18,6 +18,17 @@ export default defineConfig(
   {
     plugins: { '@stylistic': stylistic },
     rules: {
+      curly: ['error', 'multi-line', 'consistent'],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'IfStatement[alternate!=null][consequent.type!="BlockStatement"], ' +
+            'IfStatement[alternate!=null][alternate.type!="BlockStatement"][alternate.type!="IfStatement"], ' +
+            'IfStatement > IfStatement.alternate[consequent.type!="BlockStatement"]',
+          message: 'Use braces around every branch of an if/else chain.',
+        },
+      ],
       '@stylistic/padding-line-between-statements': [
         'error',
         { blankLine: 'always', prev: 'import', next: '*' },
