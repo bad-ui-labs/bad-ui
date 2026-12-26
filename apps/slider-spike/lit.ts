@@ -30,9 +30,14 @@ export class LitSlider extends slider(LitElement) {
     const blocked = this.disabled || this.readOnly;
     return html`<section>
       <output>${v.label}</output><small>${v.turns}</small>
+      <span id="instructions" hidden>${this.instructions}</span>
       <div
         role="slider"
-        aria-label="Slingshot"
+        aria-label=${this.dataset.label ?? 'Slingshot'}
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-describedby="instructions error"
+        aria-invalid=${String(!!this.errorMessage)}
         tabindex=${this.disabled ? -1 : 0}
         aria-valuenow=${this.value}
         aria-orientation=${v.axis}
@@ -47,6 +52,7 @@ export class LitSlider extends slider(LitElement) {
         <button ?disabled=${blocked} data-key="Enter">Launch</button>
         <button ?disabled=${blocked} data-key="ArrowRight" aria-label="Increase">+</button>
       </footer>
+      <p id="error">${this.errorMessage}</p>
     </section>`;
   }
 }

@@ -31,6 +31,7 @@ class NativeSlider extends VanillaSlider {
   }
 
   attributeChangedCallback() {
+    this.refresh();
     this.sync();
   }
 
@@ -48,8 +49,12 @@ class NativeSlider extends VanillaSlider {
     if (!this.disabled) this.rail.focus(options);
   }
 
+  protected override get minimum() {
+    return Number(this.getAttribute('min'));
+  }
+
   private sync() {
-    const min = Number(this.getAttribute('min'));
+    const min = this.minimum;
     const invalid = this.value < min;
     this.internals.setFormValue(String(this.value));
     this.internals.setValidity(
@@ -57,7 +62,6 @@ class NativeSlider extends VanillaSlider {
       invalid ? `Minimum score is ${min}` : '',
       this.rail,
     );
-    this.rail.setAttribute('aria-invalid', String(invalid && !this.disabled));
   }
 }
 

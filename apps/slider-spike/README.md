@@ -1,5 +1,8 @@
 # Slingshot Slider comparison
 
+See [accessibility and responsive interaction](accessibility.md) for keyboard,
+focus, zoom and pointer checks and the remaining screen reader work.
+
 For the Angular integration trial, see [Angular forms and hydration](angular/README.md).
 For direct JSX and React Hook Form, see [React forms and hydration](react/README.md).
 

@@ -85,9 +85,9 @@ for (const name of ['controlled', 'uncontrolled', 'wrapper']) {
     await countChanges(host);
     await rail.press('End');
     await expect(host).toHaveJSProperty('previewValue', 100);
-    await host.getByText('Launch').focus();
+    await host.getByRole('button', { name: 'Launch' }).focus();
     await expect(status).toHaveText('35 · untouched');
-    await host.getByText('Launch').press('Enter');
+    await host.getByRole('button', { name: 'Launch' }).press('Enter');
     await expect(host).toHaveJSProperty('value', 100);
     await expect(host).toHaveAttribute('data-count', '1');
     await expect(status).toHaveText('100 · untouched');

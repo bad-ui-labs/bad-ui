@@ -96,6 +96,19 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
 
     protected refresh() {}
 
+    protected get instructions() {
+      return 'Arrows pull. Shift plus arrows adjusts the landing. Enter or Space launches. Escape cancels.';
+    }
+
+    protected get minimum() {
+      return Number(this.dataset.min);
+    }
+
+    protected get errorMessage() {
+      const min = this.minimum;
+      return !this.disabled && this.value < min ? `Minimum score is ${min}.` : '';
+    }
+
     protected get view() {
       const end = this.value + this.travel;
       const low = end < 0 || end > 200;

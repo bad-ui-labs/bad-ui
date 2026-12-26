@@ -145,7 +145,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
             await expect(host).toHaveJSProperty('value', target);
             await expect(host).toHaveJSProperty('previewValue', null);
             if (p === 50) await expect(host.locator('output')).toHaveText('Back at 50');
-            await expect(host.locator('..').locator('p')).toContainText(
+            await expect(host.locator('..').locator('p.state')).toContainText(
               target === 50 ? '0 commits' : '1 commits',
             );
           }
@@ -155,13 +155,13 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
 
     test('FR-006–007 pending validation and focus boundary', async ({ page }) => {
       const host = page.locator(tag),
-        status = host.locator('..').locator('p');
+        status = host.locator('..').locator('p.state');
       await pull(page, 20);
       await page.mouse.up();
       await expect(status).toContainText('50 · invalid · 0 commits · untouched');
       await expect(status).toContainText('70 · valid · 1 commits');
       await host.getByRole('slider').press('ArrowRight');
-      await host.getByText('Launch').focus();
+      await host.getByRole('button', { name: 'Launch' }).focus();
       await expect(status).toContainText('untouched');
       await page.locator('#axis').focus();
       await expect(status).toContainText('· touched');
@@ -260,7 +260,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const host = page.locator(tag);
       await host.getByLabel('Increase').tap();
-      await host.getByText('Launch').tap();
+      await host.getByRole('button', { name: 'Launch' }).tap();
       await expect(host).toHaveJSProperty('value', 51);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         360,

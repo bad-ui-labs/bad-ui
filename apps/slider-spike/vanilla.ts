@@ -15,12 +15,14 @@ export class VanillaSlider extends slider(HTMLElement) {
     this.root.innerHTML = `<style>${css}</style>
  <section>
  <output></output><small></small>
- <div role="slider" aria-label="Slingshot">
+ <span id="instructions" hidden>${this.instructions}</span>
+ <div role="slider" aria-valuemin="0" aria-valuemax="100" aria-describedby="instructions error">
  <i></i><b></b><em></em><strong></strong>
  </div>
  <footer><button data-key="ArrowLeft" aria-label="Decrease">−</button>
  <button data-key="Enter">Launch</button>
  <button data-key="ArrowRight" aria-label="Increase">+</button></footer>
+ <p id="error"></p>
  </section>`;
   }
 
@@ -36,6 +38,9 @@ export class VanillaSlider extends slider(HTMLElement) {
     const v = this.view;
     const rail = this.root.querySelector<HTMLElement>('[role=slider]')!;
     rail.tabIndex = this.disabled ? -1 : 0;
+    rail.setAttribute('aria-label', this.dataset.label ?? 'Slingshot');
+    rail.setAttribute('aria-invalid', String(!!this.errorMessage));
+    this.root.querySelector('#error')!.textContent = this.errorMessage;
     rail.setAttribute('aria-valuenow', String(this.value));
     rail.setAttribute('aria-orientation', v.axis);
     rail.setAttribute('aria-disabled', String(this.disabled));
