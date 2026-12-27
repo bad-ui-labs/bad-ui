@@ -4,6 +4,18 @@ import tseslint from 'typescript-eslint';
 import stylistic from '@stylistic/eslint-plugin';
 import angularMembers from './tools/eslint/angular-members.mjs';
 
+const declarations = ['const', 'let', 'var'];
+
+// Match direct assertions without treating a test callback containing expect as an assertion.
+const assertion = {
+  selector:
+    'ExpressionStatement:matches(' +
+    '[expression.callee.object.callee.name="expect"],' +
+    '[expression.callee.object.object.callee.name="expect"],' +
+    '[expression.argument.callee.object.callee.name="expect"],' +
+    '[expression.argument.callee.object.object.callee.name="expect"])',
+};
+
 const testStatement = {
   selector:
     'ExpressionStatement[expression.type="CallExpression"]:matches(' +
@@ -33,6 +45,12 @@ export default defineConfig(
         'error',
         { blankLine: 'always', prev: 'import', next: '*' },
         { blankLine: 'any', prev: 'import', next: 'import' },
+        { blankLine: 'always', prev: declarations, next: '*' },
+        { blankLine: 'any', prev: declarations, next: declarations },
+        { blankLine: 'always', prev: '*', next: 'return' },
+        { blankLine: 'always', prev: '*', next: assertion },
+        { blankLine: 'always', prev: assertion, next: '*' },
+        { blankLine: 'any', prev: assertion, next: assertion },
         { blankLine: 'always', prev: '*', next: testStatement },
         { blankLine: 'always', prev: testStatement, next: '*' },
       ],

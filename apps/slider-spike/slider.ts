@@ -102,8 +102,10 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     protected syncFocus() {
       const root = this.shadowRoot;
       const rail = root?.querySelector<HTMLElement>('[role=slider]');
+
       if (!root || !rail) return;
       const active = root.activeElement;
+
       if (this.disabled) {
         rail.removeAttribute('tabindex');
       } else {
@@ -125,6 +127,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
 
     protected get errorMessage() {
       const min = this.minimum;
+
       return !this.disabled && this.value < min ? `Minimum score is ${min}.` : '';
     }
 
@@ -132,6 +135,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       const end = this.value + this.travel;
       const low = end < 0 || end > 200;
       const high = end > 100 || end < -100;
+
       return {
         axis: this.orientation,
         style: `--anchor:${this.value}%;--pos:${this.position}%;--target:${this.prediction ?? this.value}%;--from:${Math.min(this.position, this.value)}%;--length:${Math.abs(this.position - this.value)}%`,
@@ -155,13 +159,16 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     protected connect() {
       this.syncFocus();
       const root = this.shadowRoot!;
+
       this.listeners = new AbortController();
       const options = { signal: this.listeners.signal };
+
       root.addEventListener(
         'pointerdown',
         (e) => {
           if (!(e instanceof PointerEvent)) return;
           const rail = (e.target as Element).closest<HTMLElement>('[role=slider]');
+
           if (
             !rail ||
             this.disabled ||
@@ -177,6 +184,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
           rail.focus();
           rail.setPointerCapture(e.pointerId);
           const box = rail.getBoundingClientRect();
+
           this.drag = {
             rail,
             id: e.pointerId,
@@ -187,6 +195,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
           // same pointer outside the shadow root until it ends or is cancelled.
           this.tracking = new AbortController();
           const tracking = { capture: true, signal: this.tracking.signal };
+
           window.addEventListener('pointermove', pull, tracking);
           window.addEventListener('pointerup', finish, tracking);
           window.addEventListener(
@@ -202,8 +211,10 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       );
       const pull = (e: PointerEvent) => {
         const d = this.drag;
+
         if (!d || d.id !== e.pointerId) return;
         const p = (100 * (this.axis(e) - d.start)) / d.length;
+
         this.aim(p * this.force, p);
       };
       const finish = (e: PointerEvent) => {
@@ -214,12 +225,14 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
           this.launch();
         }
       };
+
       root.addEventListener(
         'keydown',
         (e) => {
           if (!(e instanceof KeyboardEvent)) return;
           if (e.key === 'Escape') {
             this.cancel();
+
             return;
           }
           if (!(e.target as Element).matches('[role=slider]')) return;
@@ -245,6 +258,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         'click',
         (e) => {
           const key = (e.target as HTMLElement).dataset.key;
+
           if (key) this.action(key, true);
         },
         options,
@@ -275,6 +289,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.tracking?.abort();
       this.tracking = undefined;
       const d = this.drag;
+
       this.drag = undefined;
       if (d?.rail.hasPointerCapture(d.id)) d.rail.releasePointerCapture(d.id);
     }
@@ -285,6 +300,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
 
     private predict(next: number | null) {
       const changed = next !== this.prediction;
+
       this.prediction = next;
       this.refresh();
       if (changed && this.isConnected) this.notify('preview-change', next);
@@ -311,20 +327,25 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       if (this.disabled || this.readOnly || this.frame || this.drag) return;
       if (key === 'Enter' || key === ' ') {
         this.launch();
+
         return;
       }
       const step = key === 'ArrowUp' || key === 'ArrowRight' ? 1 : -1;
+
       if (!precise && key.startsWith('Arrow')) {
         this.aim(this.travel - step * this.force);
+
         return;
       }
       const target =
         key === 'Home' ? 0 : key === 'End' ? 100 : limit((this.prediction ?? this.value) + step);
+
       this.aim(target - this.value);
     }
 
     private launch() {
       const target = this.prediction;
+
       if (target === null) return;
       const start = performance.now();
       const from = this.position;
@@ -333,19 +354,23 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       const duration = Math.max(500, Math.abs(this.travel) * 2.5);
       const tick = (now: number) => {
         const progress = Math.max(0, (now - start) / duration);
+
         if (progress >= 1) {
           const changed = this.value !== target;
           const returned = !changed && this.travel !== 0;
+
           this.value = target;
           if (returned) {
             this.returned = true;
             this.refresh();
           }
           if (changed) this.notify('change', target);
+
           return;
         }
         // Spend the first part of the flight retracting the band.
         const covered = distance * progress;
+
         this.position =
           covered < stretch
             ? from + Math.sign(this.value - from) * covered
@@ -353,6 +378,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         this.frame = requestAnimationFrame(tick);
         this.refresh();
       };
+
       tick(
         !this.travel || matchMedia('(prefers-reduced-motion: reduce)').matches
           ? start + duration

@@ -18,6 +18,7 @@ function example(
 ) {
   const card = document.createElement('article');
   const slider = document.createElement('lit-slider');
+
   slider.dataset.min = String(options.min ?? 0);
   slider.value = options.start ?? 50;
   slider.disabled = options.disabled ?? false;
@@ -26,6 +27,7 @@ function example(
   const report = (event: string) => {
     status.textContent = `Value: ${slider.value} · Preview: ${slider.previewValue ?? '—'} · Changes: ${changes} · Last: ${event}`;
   };
+
   slider.addEventListener('change', () => {
     changes++;
     report('change');
@@ -40,6 +42,7 @@ function example(
     slider.value = 25;
     report('host write');
   };
+
   report('ready');
   render(
     html`<h1>Slingshot Slider</h1>
@@ -55,6 +58,7 @@ function example(
       </div>`,
     card,
   );
+
   return card;
 }
 

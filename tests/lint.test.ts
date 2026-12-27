@@ -4,6 +4,33 @@ import { expect, test } from 'vitest';
 const eslint = new ESLint();
 
 for (const path of ['example.mjs', 'tests/example.ts']) {
+  test(path + ' separates setup, work and return while retaining inline guards', async () => {
+    const expected = `export function update(input) {
+  if (!input) return;
+  const value = input.value;
+  let count = 0;
+
+  count += value;
+
+  return count;
+}`;
+    const input = expected.replaceAll('\n\n', '\n');
+    const options = { filePath: path };
+    const fixer = new ESLint({ fix: true });
+
+    const [original] = await eslint.lintText(input, options);
+    const [fixed] = await fixer.lintText(input, options);
+    const [repeated] = await fixer.lintText(expected, options);
+
+    expect(original.messages.map((message) => message.ruleId)).toEqual([
+      '@stylistic/padding-line-between-statements',
+      '@stylistic/padding-line-between-statements',
+    ]);
+    expect(fixed.output).toBe(expected);
+    expect(fixed.errorCount).toBe(0);
+    expect(repeated.output).toBeUndefined();
+  });
+
   test(path + ' allows inline guards and braced branches', async () => {
     const [result] = await eslint.lintText(
       `export function check(a, b) {
@@ -12,6 +39,7 @@ for (const path of ['example.mjs', 'tests/example.ts']) {
       }`,
       { filePath: path },
     );
+
     expect(result.messages).toEqual([]);
   });
 
@@ -27,6 +55,7 @@ for (const path of ['example.mjs', 'tests/example.ts']) {
       const [result] = await eslint.lintText(`export function check(a) { ${body} }`, {
         filePath: path,
       });
+
       expect(
         result.messages.map((message) => message.ruleId),
         body,
@@ -36,6 +65,31 @@ for (const path of ['example.mjs', 'tests/example.ts']) {
 }
 
 const filePath = 'tests/example.ts';
+
+test('groups consecutive assertions and separates repeated actions', async () => {
+  const expected = `import { expect, test } from 'vitest';
+
+test('toggle', async () => {
+  const button = getButton();
+
+  await button.click();
+
+  await expect(button).toBeVisible();
+  expect(button.disabled).not.toBe(true);
+
+  await button.click();
+
+  await expect(button).not.toBeVisible();
+});`;
+  const input = expected.replaceAll('\n\n', '\n');
+  const fixer = new ESLint({ fix: true });
+
+  const [fixed] = await fixer.lintText(input, { filePath });
+
+  expect(fixed.output).toBe(expected);
+  expect(fixed.errorCount).toBe(0);
+});
+
 const members = [
   'dependency = ng.inject(Service);',
   'value = ng.model.required<number>();',
@@ -62,14 +116,18 @@ async function angularErrors(fields: string[]) {
  `,
     { filePath },
   );
+
   expect(result.fatalErrorCount).toBe(0);
+
   return result.messages.filter((message) => message.ruleId === 'bad-ui/angular-members');
 }
 
 test('accepts ordered Angular members and rejects each inverted pair', async () => {
   expect(await angularErrors(members)).toEqual([]);
+
   for (let index = 1; index < members.length; index++) {
     const errors = await angularErrors([members[index], members[index - 1]]);
+
     expect(errors).toMatchObject([{ messageId: 'order' }]);
   }
 });
@@ -79,6 +137,7 @@ test('reports legacy decorators imported by alias or namespace', async () => {
     '@Legacy("rail") rail: unknown;',
     '@ng.Output() change: unknown;',
   ]);
+
   expect(errors.map((error) => error.message)).toEqual([
     'Use viewChild() instead of @ViewChild.',
     'Use output() instead of @Output.',
@@ -90,6 +149,7 @@ test('fixes spacing around constructors and methods without ordering ordinary cl
     'export class Plain {\n  a = 1;\n  constructor() {}\n  save() {}\n  b = 2;\n}',
     { filePath },
   );
+
   expect(result.output).toBe(
     'export class Plain {\n  a = 1;\n\n  constructor() {}\n\n  save() {}\n\n  b = 2;\n}',
   );
@@ -115,6 +175,7 @@ test(
  `,
       { filePath: 'apps/slider-spike/angular/app.ts' },
     );
+
     expect(result.messages.map((message) => message.ruleId)).toEqual([
       '@typescript-eslint/no-deprecated',
       '@typescript-eslint/no-deprecated',
@@ -139,6 +200,7 @@ test.describe('group', () => {
 export {};`;
   const input = expected.replaceAll('\n\n', '\n');
   const [fixed] = await new ESLint({ fix: true }).lintText(input, { filePath });
+
   expect(fixed.output).toBe(expected);
   expect(fixed.errorCount).toBe(0);
 });
@@ -148,5 +210,6 @@ test('separates imports in ordinary JavaScript files without spacing unrelated c
     "import run from './run.mjs';\nrun();\nrun();",
     { filePath: 'example.mjs' },
   );
+
   expect(fixed.output).toBe("import run from './run.mjs';\n\nrun();\nrun();");
 });

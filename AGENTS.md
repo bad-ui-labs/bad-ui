@@ -48,6 +48,14 @@ an undocumented side effect is a bug.
   and the [architecture overview](docs/architecture.md). Build the Lit Web
   Component first and keep framework integration in adapters.
 - Keep changes focused. Explain new dependencies and breaking changes.
+- Group setup, work and results with blank lines. Collect initial inputs
+  first and declare intermediate values near use. Keep early guards.
+  Put fields before methods and preserve initialization dependencies.
+  Separate Arrange, Act and Assert in tests, repeating action and assertion
+  pairs for multi-step scenarios.
+- Give each function one responsibility. Name values by purpose and units.
+  Explain non-obvious decisions and invariants in comments. Document public
+  library APIs with JSDoc. Follow the [readability guidelines](CONTRIBUTING.md#readability).
 
 ## Verification
 

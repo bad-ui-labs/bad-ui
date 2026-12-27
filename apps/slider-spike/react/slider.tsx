@@ -10,8 +10,10 @@ export function useSliderEvents(
     const element = host.current!;
     const commit = (event: CustomEvent<number>) => onChange(event.detail);
     const touch = () => onBlur();
+
     element.addEventListener('change', commit);
     element.addEventListener('focus-exit', touch);
+
     return () => {
       element.removeEventListener('change', commit);
       element.removeEventListener('focus-exit', touch);
@@ -30,6 +32,7 @@ interface Props {
 
 export function Slider({ value, disabled, onChange, onBlur, ref, writeVersion }: Props) {
   const host = useRef<LitSlider>(null);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -41,10 +44,12 @@ export function Slider({ value, disabled, onChange, onBlur, ref, writeVersion }:
   );
   useLayoutEffect(() => {
     const element = host.current!;
+
     element.value = value;
   }, [value, writeVersion]);
   useLayoutEffect(() => {
     const element = host.current!;
+
     element.disabled = !!disabled;
   }, [disabled]);
 

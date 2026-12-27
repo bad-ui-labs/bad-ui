@@ -5,6 +5,7 @@ export async function exercise(tag) {
   const cancel = globalThis.cancelAnimationFrame.bind(globalThis);
   const nextFrame = () => new Promise((resolve) => frame(resolve));
   const host = document.createElement(tag);
+
   document.body.append(host);
   await host.updateComplete;
   const rail = host.shadowRoot.querySelector('[role=slider]');
@@ -14,20 +15,25 @@ export async function exercise(tag) {
     press('Enter');
   };
   let changes = 0;
+
   host.addEventListener('change', () => changes++);
   const durations = [];
   const gaps = [];
+
   for (let i = 0; i < 5; i++) {
     host.value = 50;
     let previous = await nextFrame();
     const landing = new Promise((resolve) =>
       host.addEventListener('change', () => resolve(performance.now()), { once: true }),
     );
+
     press('End');
     const start = performance.now();
+
     press('Enter');
     while (host.previewValue !== null) {
       const now = await nextFrame();
+
       if (now > previous) gaps.push(now - previous);
       previous = now;
       if (performance.now() - start > 3000) throw new Error('Launch did not settle');
@@ -38,12 +44,15 @@ export async function exercise(tag) {
 
   // Instrument only cleanup, keeping the timing sample free of wrappers.
   const pending = new Set();
+
   globalThis.requestAnimationFrame = (callback) => {
     const id = frame((time) => {
       pending.delete(id);
       callback(time);
     });
+
     pending.add(id);
+
     return id;
   };
   globalThis.cancelAnimationFrame = (id) => {
@@ -53,6 +62,7 @@ export async function exercise(tag) {
   let lateEvents = 0;
   let pendingFrames = 0;
   let detachedResponses = 0;
+
   host.addEventListener('preview-change', () => {
     if (!host.isConnected) lateEvents++;
   });
@@ -71,8 +81,10 @@ export async function exercise(tag) {
   if (host.value !== 50 || host.previewValue !== null) throw new Error('Detached state changed');
   const percentile = (values, p) => {
     const sorted = values.toSorted((a, b) => a - b);
+
     return Number(sorted[Math.ceil(sorted.length * p) - 1].toFixed(2));
   };
+
   return {
     changes,
     lateEvents,

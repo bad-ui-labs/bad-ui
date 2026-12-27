@@ -61,6 +61,29 @@ The `lintShared` input in [nx.json](nx.json) includes these rules, the flat
 config and the base tsconfig in each lint cache key. When adding a project,
 check that `pnpm exec nx show projects --with-target=lint` includes it.
 
+### Readability
+
+Group initial inputs and dependencies, then the work, then the result.
+ESLint requires a blank line after a group of variable declarations and
+before a return following another statement. Keep related declarations
+together. Use early guards and declare derived values near their first use.
+Avoid moving a read ahead of an action that changes its value.
+
+In tests, separate setup, action and assertions with blank lines. For a
+sequence of interactions, keep each action next to its own assertion group.
+ESLint separates direct `expect` and `await expect` assertions, including
+`.not`, from other statements. Keep consecutive assertions together.
+Omit empty phases and redundant section comments.
+
+Keep functions focused on one task. Name values by purpose and include units
+where ambiguous. Explain why a timing constraint, calculation or workaround
+matters. Use JSDoc for observable public library behavior, including side
+effects and event timing. Avoid repeating the type signature in prose.
+
+Group static configuration, public fields and private state before accessors,
+the constructor, lifecycle callbacks, public methods and private helpers.
+Preserve initialization order. Review these choices alongside the lint checks.
+
 ### Spacing, class layout and Angular APIs
 
 Use braces for multiline conditionals and loops and for every branch of an
