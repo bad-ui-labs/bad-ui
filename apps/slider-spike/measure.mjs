@@ -18,6 +18,7 @@ const write = (root, file, content) => writeFileSync(join(root, file), content);
 
 async function pack(root) {
   const outDir = join(root, 'package');
+
   await build({
     ...options,
     build: {
@@ -52,6 +53,7 @@ async function pack(root) {
     cwd: outDir,
   });
   const consumer = join(root, 'consumer');
+
   mkdirSync(consumer);
   write(
     consumer,
@@ -66,6 +68,7 @@ async function pack(root) {
     cwd: consumer,
     stdio: 'inherit',
   });
+
   return consumer;
 }
 
@@ -81,9 +84,12 @@ async function bundle(root, source) {
       rolldownOptions: { input: join(root, 'entry.js'), preserveEntrySignatures: 'strict' },
     },
   });
+
   assert.equal(result.output.length, 1);
   const [chunk] = result.output;
+
   assert.equal(chunk.type, 'chunk');
+
   return chunk.code;
 }
 
@@ -103,6 +109,7 @@ const cases = [
 
 async function measure(root) {
   const browser = await chromium.launch({ channel: 'chrome' });
+
   try {
     console.log({
       node: versions.node,
@@ -111,31 +118,40 @@ async function measure(root) {
       lit: manifest.dependencies.lit,
     });
     const sizes = {};
+
     for (const [label, source, tags] of cases) {
       const code = await bundle(root, source);
+
       sizes[label] = { raw: Buffer.byteLength(code), gzip: gzipSync(code, { level: 9 }).length };
       const page = await browser.newPage({ reducedMotion: 'no-preference' });
       const registered = await page.evaluate(async (source) => {
         const { Blob, URL, customElements } = globalThis;
+
         await import(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+
         return ['vanilla', 'lit'].filter((tag) => customElements.get(tag + '-slider'));
       }, code);
+
       assert.deepEqual(registered, tags);
       if (label === 'Vanilla' || label === 'Lit') {
         const result = await page.evaluate(exercise, tags[0] + '-slider');
+
         assert.equal(result.changes, 5);
         assert.equal(result.lateEvents, 0);
         assert.equal(result.pendingFrames, 0);
         assert.equal(result.detachedResponses, 0);
         const duplicate = await page.evaluate(async (source) => {
           const { URL, Blob } = globalThis;
+
           try {
             await import(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+
             return 'accepted';
           } catch (error) {
             return error.name;
           }
         }, code);
+
         assert.equal(duplicate, 'NotSupportedError');
         console.log(label, { ...result, duplicate });
       }
@@ -159,6 +175,7 @@ async function measure(root) {
 }
 
 const temp = mkdtempDisposableSync(join(tmpdir(), 'slider-trial-'));
+
 try {
   await measure(await pack(temp.path));
 } finally {

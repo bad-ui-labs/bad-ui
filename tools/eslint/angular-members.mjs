@@ -35,6 +35,7 @@ const signalAlternatives = new Map([
 // Resolve named imports (including aliases), namespace calls and .required().
 function angularApi(expression, source) {
   let node = expression;
+
   while (node?.type === 'MemberExpression' || node?.type === 'CallExpression') {
     if (node.type === 'CallExpression') {
       node = node.callee;
@@ -42,25 +43,30 @@ function angularApi(expression, source) {
     }
     if (node.object.type === 'Identifier') {
       const binding = angularImport(node.object, source);
+
       if (binding?.type === 'ImportNamespaceSpecifier') return node.property.name;
     }
     node = node.object;
   }
   if (node?.type !== 'Identifier') return;
+
   return angularImport(node, source)?.imported?.name;
 }
 
 function angularImport(identifier, source) {
   for (let scope = source.getScope(identifier); scope; scope = scope.upper) {
     const binding = scope.set.get(identifier.name);
+
     if (!binding) continue;
     const definition = binding.defs[0];
+
     if (
       definition?.type === 'ImportBinding' &&
       definition.parent.source.value === '@angular/core'
     ) {
       return definition.node;
     }
+
     return;
   }
 }
@@ -87,6 +93,7 @@ function group(member, source) {
   if (member.kind === 'get' || member.kind === 'set') return 'accessor';
   if (member.kind === 'constructor') return 'constructor';
   if (hooks.has(member.key.name)) return 'hook';
+
   return member.accessibility === 'private' || member.key.type === 'PrivateIdentifier'
     ? 'privateMethod'
     : 'method';
@@ -103,6 +110,7 @@ export default {
   },
   create(context) {
     const source = context.sourceCode;
+
     return {
       ClassBody(body) {
         if (
@@ -111,11 +119,13 @@ export default {
           return;
         }
         let previous;
+
         for (const member of body.body) {
           if (!member.key) continue;
           for (const decorator of member.decorators ?? []) {
             const name = angularApi(decorator.expression, source);
             const api = signalAlternatives.get(name);
+
             if (api) {
               context.report({
                 node: decorator,
@@ -126,6 +136,7 @@ export default {
           }
           const current = group(member, source);
           const name = source.getText(member.key);
+
           if (previous && order.indexOf(current) < order.indexOf(previous.group)) {
             context.report({
               node: member.key,

@@ -55,6 +55,7 @@ class NativeSlider extends VanillaSlider {
   private sync() {
     const min = this.minimum;
     const invalid = this.value < min;
+
     this.internals.setFormValue(String(this.value));
     this.internals.setValidity(
       invalid ? { rangeUnderflow: true } : {},
@@ -75,6 +76,7 @@ class NativeConfirm extends HTMLElement {
     super();
     this.box.type = 'checkbox';
     const label = document.createElement('label');
+
     label.append(this.box, ' Confirm submission');
     this.attachShadow({ mode: 'open', delegatesFocus: true }).append(label);
     this.box.addEventListener('change', () => this.sync());
@@ -100,6 +102,7 @@ class NativeConfirm extends HTMLElement {
   private sync() {
     this.box.required = this.hasAttribute('required');
     const missing = this.box.required && !this.box.checked;
+
     this.internals.setFormValue(this.box.checked ? 'yes' : null);
     this.internals.setValidity(
       missing ? { valueMissing: true } : {},
@@ -120,6 +123,7 @@ let touched = false;
 
 function show() {
   const validity = slider.disabled ? 'disabled' : slider.matches(':invalid') ? 'invalid' : 'valid';
+
   state.value = `${slider.value} · ${validity} · ${touched ? 'touched' : 'untouched'}`;
 }
 

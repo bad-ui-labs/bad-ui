@@ -4,6 +4,7 @@ import { expectTypeOf } from 'vitest';
 export function checkSliderTypes() {
   for (const tag of ['lit-slider', 'vanilla-slider'] as const) {
     const slider = document.createElement(tag);
+
     slider.reset();
     slider.addEventListener('change', (event) => {
       expectTypeOf(event).toEqualTypeOf<CustomEvent<number>>();

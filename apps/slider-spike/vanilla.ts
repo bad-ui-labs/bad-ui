@@ -37,6 +37,7 @@ export class VanillaSlider extends slider(HTMLElement) {
   protected override refresh() {
     const v = this.view;
     const rail = this.root.querySelector<HTMLElement>('[role=slider]')!;
+
     rail.setAttribute('aria-label', this.dataset.label ?? 'Slingshot');
     rail.setAttribute('aria-invalid', String(!!this.errorMessage));
     this.root.querySelector('#error')!.textContent = this.errorMessage;

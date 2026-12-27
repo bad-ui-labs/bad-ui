@@ -3,6 +3,7 @@ import './lit';
 import type { Control } from './vanilla';
 
 const form = document.querySelector('form')!;
+
 for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-slider')) {
   const status = control.nextElementSibling!;
   let value = 50;
@@ -11,6 +12,7 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
   const show = () => {
     status.textContent = `Host: ${value} · ${value >= Number(control.dataset.min) ? 'valid' : 'invalid'} · ${changes} commits · ${touched ? 'touched' : 'untouched'}`;
   };
+
   control.addEventListener('change', () => {
     value = control.value;
     changes++;
@@ -28,6 +30,7 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
         : 'horizontal';
     control.disabled = form.querySelector('input')!.checked;
   };
+
   form.addEventListener('change', configure);
   form.addEventListener('reset', () => {
     // The reset event fires before the browser restores the form fields.

@@ -20,6 +20,7 @@ export default defineConfig({
           skipLibCheck: true,
         });
         let code = '';
+
         program.emit(
           program.getSourceFile(id),
           (_, js) => {
@@ -29,6 +30,7 @@ export default defineConfig({
           false,
           { before: [angularJitApplicationTransform(program)] },
         );
+
         return code;
       },
     },
@@ -40,6 +42,7 @@ export default defineConfig({
           try {
             const { render } = await server.ssrLoadModule('/angular/server.ts');
             const html = await render();
+
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.end(html);
           } catch (error) {

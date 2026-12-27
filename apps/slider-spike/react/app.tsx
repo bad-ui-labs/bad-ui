@@ -10,6 +10,7 @@ function Direct({ controlled }: { controlled: boolean }) {
   const [value, setValue] = useState(initial);
   const [touched, setTouched] = useState(false);
   const [reject, setReject] = useState(false);
+
   useLayoutEffect(() => {
     host.current!.value = initial;
   }, []);
@@ -19,6 +20,7 @@ function Direct({ controlled }: { controlled: boolean }) {
       if (controlled && reject) {
         // The element commits before notifying React. Restore the accepted value silently.
         host.current!.value = value;
+
         return;
       }
       setValue(next);
@@ -120,6 +122,7 @@ export function App({ ready }: { ready?: () => void }) {
   useEffect(() => {
     ready?.();
   }, [ready]);
+
   return (
     <>
       <h1>Slingshot Slider · React</h1>

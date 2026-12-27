@@ -11,6 +11,7 @@ export default defineConfig({
           if (req.url?.split('?')[0] !== '/') return next();
           try {
             const { render } = await server.ssrLoadModule('/react/server.tsx');
+
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.end(render());
           } catch (error) {

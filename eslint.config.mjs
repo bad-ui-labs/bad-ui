@@ -4,6 +4,23 @@ import tseslint from 'typescript-eslint';
 import stylistic from '@stylistic/eslint-plugin';
 import angularMembers from './tools/eslint/angular-members.mjs';
 
+const declarations = ['const', 'let', 'var'];
+
+// Follow only the matcher chain so callbacks containing assertions stay untouched.
+const assertionCallees = [
+  'expression.callee.object.callee',
+  'expression.callee.object.object.callee',
+  'expression.argument.callee.object.callee',
+  'expression.argument.callee.object.object.callee',
+];
+const assertionSelectors = assertionCallees.flatMap((path) => [
+  `[${path}.name="expect"]`,
+  `[${path}.object.name="expect"][${path}.property.name="soft"][${path}.computed=false]`,
+]);
+const assertion = {
+  selector: `ExpressionStatement:matches(${assertionSelectors.join(',')})`,
+};
+
 const testStatement = {
   selector:
     'ExpressionStatement[expression.type="CallExpression"]:matches(' +
@@ -33,6 +50,12 @@ export default defineConfig(
         'error',
         { blankLine: 'always', prev: 'import', next: '*' },
         { blankLine: 'any', prev: 'import', next: 'import' },
+        { blankLine: 'always', prev: declarations, next: '*' },
+        { blankLine: 'any', prev: declarations, next: declarations },
+        { blankLine: 'always', prev: '*', next: 'return' },
+        { blankLine: 'always', prev: '*', next: assertion },
+        { blankLine: 'always', prev: assertion, next: '*' },
+        { blankLine: 'any', prev: assertion, next: assertion },
         { blankLine: 'always', prev: '*', next: testStatement },
         { blankLine: 'always', prev: testStatement, next: '*' },
       ],

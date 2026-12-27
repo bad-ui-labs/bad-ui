@@ -31,6 +31,7 @@ export class LitSlider extends slider(LitElement) {
 
   protected override render() {
     const v = this.view;
+
     return html`<section>
       <output>${v.label}</output><small>${v.turns}</small>
       <span id="instructions" hidden>${this.instructions}</span>
