@@ -32,15 +32,20 @@ for (const renderer of ['Vanilla', 'Lit']) {
     const hasFocus = () => host.evaluate((el) => el.shadowRoot!.activeElement !== null);
 
     expect.soft(await hasFocus(), 'existing focus').toBe(false);
+
     await rail.blur();
     await rail.focus();
+
     expect.soft(await hasFocus(), 'programmatic focus').toBe(false);
+
     await rail.blur();
     await rail.scrollIntoViewIfNeeded();
     const box = (await rail.boundingBox())!;
 
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
     expect.soft(await hasFocus(), 'pointer focus').toBe(false);
+
     const previous =
       renderer === 'Lit'
         ? page.locator('vanilla-slider').getByLabel('Increase')

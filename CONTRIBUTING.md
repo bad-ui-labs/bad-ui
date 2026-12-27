@@ -71,8 +71,9 @@ Avoid moving a read ahead of an action that changes its value.
 
 In tests, separate setup, action and assertions with blank lines. For a
 sequence of interactions, keep each action next to its own assertion group.
-ESLint separates direct `expect` and `await expect` assertions, including
-`.not`, from other statements. Keep consecutive assertions together.
+ESLint separates direct `expect` and `expect.soft` assertions, including
+`await` and `.not` variants, from other statements. Keep consecutive
+assertions together.
 Omit empty phases and redundant section comments.
 
 Keep functions focused on one task. Name values by purpose and include units

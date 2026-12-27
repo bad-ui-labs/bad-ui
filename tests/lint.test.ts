@@ -90,6 +90,44 @@ test('toggle', async () => {
   expect(fixed.errorCount).toBe(0);
 });
 
+test('groups soft and ordinary assertions across await and not', async () => {
+  const expected = `export async function check(button) {
+  await button.focus();
+
+  expect.soft(await hasFocus(), 'focus').toBe(true);
+  expect(button.disabled).toBe(false);
+  await expect.soft(button).not.toBeDisabled();
+
+  await button.blur();
+
+  await expect.soft(button).toBeVisible();
+  expect.soft(button.disabled).not.toBe(true);
+
+  finish();
+}`;
+  const input = expected.replaceAll('\n\n', '\n');
+  const fixer = new ESLint({ fix: true });
+
+  const [fixed] = await fixer.lintText(input, { filePath });
+  const [repeated] = await fixer.lintText(expected, { filePath });
+
+  expect(fixed.output).toBe(expected);
+  expect(fixed.messages).toEqual([]);
+  expect(repeated.output).toBeUndefined();
+});
+
+test('ignores callbacks containing assertions and unrelated soft methods', async () => {
+  const input = `start();
+run(() => expect.soft(value).toBe(true));
+run(() => expect(value).toBe(true));
+other.soft(value).toBe(true);
+finish();`;
+
+  const [result] = await eslint.lintText(input, { filePath });
+
+  expect(result.messages).toEqual([]);
+});
+
 const members = [
   'dependency = ng.inject(Service);',
   'value = ng.model.required<number>();',
