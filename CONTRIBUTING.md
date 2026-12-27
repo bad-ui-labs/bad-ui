@@ -91,12 +91,29 @@ Use signal-based inputs, outputs and queries. Angular classes must use
 Typed linting checks deprecated signatures in apps and libraries, including
 Signal Forms rules such as `disabled(path, { when: () => locked() })`.
 
+## Pull request titles
+
+GitHub uses the PR title as the squash commit subject. Use a Conventional
+Commit such as `feat(slider): support vertical orientation` or
+`fix: cancel pending motion on reset`. The **Validate PR title** check
+uses the repository commitlint rules without automatic exceptions for
+version tags or merge messages. Run the same check from the root with:
+
+```sh
+printf '%s\n' 'feat(slider): support vertical orientation' | pnpm exec commitlint --config .github/commitlint-pr.config.mjs
+```
+
+The check runs when a PR targeting main opens, reopens, changes or receives
+new commits. If it fails, read the rule errors and edit the title on GitHub.
+Saving the corrected title triggers another check without a new commit.
+
 ## Review and merge
 
 - Compare the full diff with the issue. Resolve review threads and verify
   the latest commit. If main has advanced, update the branch and rerun CI.
 - The **Protect main** ruleset requires a PR, an up-to-date branch, resolved
-  review threads and a passing **Verify workspace** check from GitHub Actions.
+  review threads and passing **Verify workspace** and **Validate PR title**
+  checks from GitHub Actions.
   It blocks force pushes and deletion of main. Only squash merges are allowed.
 - GitHub requires zero formal approvals so a solo maintainer can merge.
   AI still needs explicit maintainer approval for the reviewed revision.
