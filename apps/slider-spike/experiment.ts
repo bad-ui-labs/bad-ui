@@ -1,0 +1,108 @@
+import { baseline, reflect, type Trajectory } from './flight';
+
+interface Leg {
+  start: number;
+  direction: number;
+  speed: number;
+  until: number;
+}
+
+// In normalized time a stopping distance D corresponds to speed sqrt(D).
+// A leg covers t * (2 * speed - t). At each edge we retain a fraction
+// of the unused stopping distance (kinetic energy under constant braking).
+function dampedPath(anchor: number, travel: number, retention: number) {
+  const legs: Leg[] = [];
+  let start = anchor;
+  let direction = Math.sign(travel);
+  let remaining = Math.abs(travel);
+  let elapsed = 0;
+  let turns = 0;
+
+  while (remaining > 0) {
+    const edge = direction > 0 ? 100 : 0;
+    const beyond = Math.max(0, remaining - Math.abs(edge - start));
+    const speed = Math.sqrt(remaining);
+
+    elapsed += speed - Math.sqrt(beyond);
+    legs.push({ start, direction, speed, until: elapsed });
+    if (!beyond) {
+      return { legs, turns, end: start + direction * remaining, elapsed };
+    }
+    turns++;
+    remaining = beyond * retention;
+    start = edge;
+    direction *= -1;
+  }
+
+  return { legs, turns, end: start, elapsed };
+}
+
+function positionAt(legs: Leg[], time: number, end: number) {
+  let previous = 0;
+
+  for (const leg of legs) {
+    if (time < leg.until) {
+      const local = time - previous;
+
+      return leg.start + leg.direction * local * (2 * leg.speed - local);
+    }
+    previous = leg.until;
+  }
+
+  return end;
+}
+
+function compression(anchor: number, travel: number, unfolded: number) {
+  const edge = Math.round(unfolded / 100) * 100;
+  const edgeDistance = (edge - anchor) * Math.sign(travel);
+  const crosses = edgeDistance >= 0 && edgeDistance < Math.abs(travel);
+
+  return crosses ? Math.max(0, 1 - Math.abs(unfolded - edge) / 12) : 0;
+}
+
+/** The spike accepts whole percentages so every lossy path shrinks by at least 1% per impact. */
+export function experiment(lossPercent: number, showImpact = false): Trajectory {
+  if (!Number.isInteger(lossPercent) || lossPercent < 0 || lossPercent > 100) {
+    throw new RangeError('Energy loss must be an integer from 0 to 100');
+  }
+
+  return (anchor, from, travel) => {
+    if (!Number.isFinite(travel)) throw new RangeError('Travel must be finite');
+    if (!travel) return baseline(anchor, from, travel);
+    const speed = Math.sqrt(Math.abs(travel));
+    const stretch = Math.abs(anchor - from);
+    // Match the speed at the anchor after accelerating from rest.
+    const retract = stretch / speed;
+    const path = lossPercent ? dampedPath(anchor, travel, (100 - lossPercent) / 100) : null;
+    const elapsed = retract + (path?.elapsed ?? speed);
+    const freeDuration = 45 * Math.sqrt(stretch + Math.abs(travel));
+    const duration = Math.max(80, Math.round((freeDuration * elapsed) / (retract + speed)));
+    const turns = path?.turns ?? baseline(anchor, from, travel).turns;
+    const end = path?.end ?? reflect(anchor + travel);
+
+    return {
+      duration,
+      turns,
+      target: Math.round(end),
+      sample(progress) {
+        const time = elapsed * progress;
+
+        if (progress >= 1) return { position: end, impact: 0 };
+        if (time < retract) {
+          return { position: from + (anchor - from) * (time / retract) ** 2, impact: 0 };
+        }
+        const flightTime = time - retract;
+
+        if (path) {
+          return { position: positionAt(path.legs, flightTime, end), impact: 0 };
+        }
+        const covered = flightTime * (2 * speed - flightTime);
+        const unfolded = anchor + Math.sign(travel) * covered;
+        const position = reflect(unfolded);
+        const impact = showImpact ? compression(anchor, travel, unfolded) : 0;
+
+        return { position, impact };
+      },
+    };
+  };
+}

@@ -65,6 +65,7 @@ b {
 }
 strong {
   left: var(--pos);
+  transform: translate(-50%, -50%) scale(var(--scale));
   width: 26px;
   height: 26px;
   background: #4538db;
@@ -103,6 +104,7 @@ em {
 }
 [aria-orientation='vertical'] strong {
   bottom: var(--pos);
+  transform: translate(-50%, 50%) scale(var(--scale));
 }
 [aria-orientation='vertical'] em {
   bottom: var(--target);

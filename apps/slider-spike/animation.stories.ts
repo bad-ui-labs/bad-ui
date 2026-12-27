@@ -1,0 +1,188 @@
+import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { html, render } from 'lit';
+import { experiment } from './experiment';
+import { baseline, type Trajectory } from './flight';
+import { LitSlider } from './lit';
+import './demo.css';
+import './animation.css';
+
+export default {
+  title: 'Controls/Slingshot Slider',
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta;
+
+class TrialSlider extends LitSlider {
+  configure(plan: Trajectory, force: number, axis: 'horizontal' | 'vertical') {
+    this.plan = plan;
+    this.orientation = axis;
+    this.forceMultiplier = force;
+    this.reset();
+  }
+
+  run(pull: number) {
+    this.reset();
+    this.replay(pull);
+  }
+}
+
+if (!customElements.get('trial-slider')) customElements.define('trial-slider', TrialSlider);
+
+const presets = [
+  { label: 'Tiny', pull: 1, force: 1 },
+  { label: 'Short', pull: 10, force: 1 },
+  { label: 'Long', pull: 45, force: 1 },
+  { label: 'One bounce', pull: 20, force: 4 },
+  { label: 'Multi-bounce', pull: 90, force: 4 },
+];
+
+function lane(name: string, description: string) {
+  const slider = document.createElement('trial-slider') as TrialSlider;
+  const status = document.createElement('output');
+  const stats = document.createElement('div');
+  let commits = 0;
+  const report = () => {
+    status.textContent = `Value: ${slider.value} · Changes: ${commits}`;
+  };
+
+  slider.dataset.label = name;
+  slider.addEventListener('change', () => {
+    commits++;
+    report();
+  });
+
+  return {
+    card: html`<section>
+      <h2>${name}</h2>
+      <p>${description}</p>
+      ${stats}${slider}${status}
+    </section>`,
+    prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical') {
+      const from = Math.max(0, Math.min(100, 50 - pull));
+      const flight = plan(50, from, pull * force);
+
+      slider.configure(plan, force, axis);
+      commits = 0;
+      report();
+      stats.textContent = `50 → ${flight.target} · ${flight.duration} ms · Hits: ${flight.turns}`;
+    },
+    launch(pull: number) {
+      commits = 0;
+      slider.run(pull);
+      report();
+    },
+    reset() {
+      commits = 0;
+      slider.reset();
+      report();
+    },
+  };
+}
+
+function playground() {
+  const root = document.createElement('article');
+  const lanes = [
+    lane('Original', 'Linear motion with a 500 ms minimum.'),
+    lane('Elastic', 'Accelerate, reflect and slow to a stop.'),
+    lane('Visual impact', 'Same path as Elastic. The thumb compresses at each hit.'),
+    lane('Energy loss', 'Each hit consumes part of the remaining travel.'),
+  ];
+  let pull = 90;
+  let force = 4;
+  let loss = 50;
+  let axis: 'horizontal' | 'vertical' = 'horizontal';
+
+  function range(
+    label: string,
+    value: number,
+    min: number,
+    max: number,
+    step: number,
+    update: (value: number) => void,
+  ) {
+    return html`<label
+      >${label} <b>${value}</b
+      ><input
+        type="range"
+        min=${min}
+        max=${max}
+        step=${step}
+        .value=${String(value)}
+        @input=${(event: Event) => {
+          update((event.target as HTMLInputElement).valueAsNumber);
+          draw();
+        }}
+    /></label>`;
+  }
+
+  function draw() {
+    const plans = [baseline, experiment(0), experiment(0, true), experiment(loss)];
+
+    lanes.forEach((row, index) => row.prepare(plans[index], pull, force, axis));
+    render(
+      html`
+        <h1>Animation playground</h1>
+        <p>
+          Compare a launch from 50 or drag any slider independently. The numbers above each track
+          describe the shared launch.
+        </p>
+        <div class="actions">
+          ${presets.map(
+            (preset) =>
+              html`<button
+                aria-pressed=${pull === preset.pull && force === preset.force}
+                @click=${() => {
+                  pull = preset.pull;
+                  force = preset.force;
+                  draw();
+                }}
+              >
+                ${preset.label}
+              </button>`,
+          )}
+        </div>
+        <div class="settings">
+          ${range('Pull (%)', pull, -100, 100, 1, (value) => (pull = value))}
+          ${range('Force (×)', force, 0.25, 4, 0.25, (value) => (force = value))}
+          ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value) => (loss = value))}
+        </div>
+        <div class="actions">
+          <button class="run" @click=${() => lanes.forEach((row) => row.launch(pull))}>
+            Launch all
+          </button>
+          <button @click=${() => lanes.forEach((row) => row.reset())}>Reset all</button>
+          <label
+            >Track
+            <select
+              @change=${(event: Event) => {
+                axis =
+                  (event.target as HTMLSelectElement).value === 'vertical'
+                    ? 'vertical'
+                    : 'horizontal';
+                draw();
+              }}
+            >
+              <option>horizontal</option>
+              <option>vertical</option>
+            </select></label
+          >
+          <span
+            >Travel: ${pull * force} · Speed retained:
+            ${Math.round(Math.sqrt(1 - loss / 100) * 100)}%</span
+          >
+        </div>
+        <p class="motion-note">
+          Reduced motion is active. Landings are immediate. Times below describe full motion.
+        </p>
+        <div class="demo-grid">${lanes.map((row) => row.card)}</div>
+      `,
+      root,
+    );
+  }
+
+  root.className = 'flight-lab';
+  draw();
+
+  return root;
+}
+
+export const AnimationPlayground: StoryObj = { render: playground };

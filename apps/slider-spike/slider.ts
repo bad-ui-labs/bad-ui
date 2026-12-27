@@ -1,3 +1,5 @@
+import { baseline, type Flight } from './flight';
+
 interface SliderEvents {
   change: CustomEvent<number>;
   'preview-change': CustomEvent<number | null>;
@@ -11,7 +13,6 @@ type SliderListener<Options> = <K extends keyof SliderEvents>(
 ) => void;
 
 const limit = (n: number) => Math.max(0, Math.min(100, n));
-const reflect = (n: number) => 100 - Math.abs((((n % 200) + 200) % 200) - 100);
 
 // TypeScript requires a variadic constructor for mixin bases.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,6 +23,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       HTMLElement['addEventListener'];
     declare removeEventListener: SliderListener<EventListenerOptions> &
       HTMLElement['removeEventListener'];
+    protected plan = baseline;
     private committed = 50;
     private prediction: number | null = null;
     private vertical = false;
@@ -29,6 +31,8 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private blocked = false;
     private locked = false;
     private frame = 0;
+    private flight?: Flight;
+    private impact = 0;
     private travel = 0;
     private returned = false;
     private position = 50;
@@ -132,13 +136,15 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     }
 
     protected get view() {
-      const end = this.value + this.travel;
-      const low = end < 0 || end > 200;
-      const high = end > 100 || end < -100;
+      const turns = this.flight?.turns ?? 0;
+      const low = turns > 1 || (turns === 1 && this.travel < 0);
+      const high = turns > 1 || (turns === 1 && this.travel > 0);
+      const squash = 1 - this.impact * 0.35;
+      const scale = this.vertical ? `${1 / squash},${squash}` : `${squash},${1 / squash}`;
 
       return {
         axis: this.orientation,
-        style: `--anchor:${this.value}%;--pos:${this.position}%;--target:${this.prediction ?? this.value}%;--from:${Math.min(this.position, this.value)}%;--length:${Math.abs(this.position - this.value)}%`,
+        style: `--scale:${scale};--anchor:${this.value}%;--pos:${this.position}%;--target:${this.prediction ?? this.value}%;--from:${Math.min(this.position, this.value)}%;--length:${Math.abs(this.position - this.value)}%`,
         turns: [
           low ? (this.vertical ? '0 ↥' : '0 ↪') : '',
           high ? (this.vertical ? '100 ↧' : '100 ↩') : '',
@@ -154,6 +160,13 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
 
     protected onValueCommitted() {
       // Form adapters must sync before cancel() can emit preview-change.
+    }
+
+    protected replay(pull: number) {
+      if (this.disabled || this.readOnly) return;
+      this.cancel();
+      this.aim(pull * this.force, pull);
+      this.launch();
     }
 
     protected connect() {
@@ -212,7 +225,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       const pull = (e: PointerEvent) => {
         const d = this.drag;
 
-        if (!d || d.id !== e.pointerId) return;
+        if (!d || d.id !== e.pointerId || !d.length) return;
         const p = (100 * (this.axis(e) - d.start)) / d.length;
 
         this.aim(p * this.force, p);
@@ -310,6 +323,8 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.returned = false;
       cancelAnimationFrame(this.frame);
       this.frame = 0;
+      this.flight = undefined;
+      this.impact = 0;
       this.travel = 0;
       this.position = this.value;
       this.release();
@@ -320,7 +335,8 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.returned = false;
       this.position = limit(this.value - pull);
       this.travel = travel;
-      this.predict(Math.round(reflect(this.value + this.travel)));
+      this.flight = this.plan(this.value, this.position, travel);
+      this.predict(this.flight.target);
     }
 
     private action(key: string, precise: boolean) {
@@ -344,46 +360,44 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     }
 
     private launch() {
-      const target = this.prediction;
-
-      if (target === null) return;
+      const flight = this.flight;
       const start = performance.now();
-      const from = this.position;
-      const stretch = Math.abs(this.value - from);
-      const distance = stretch + Math.abs(this.travel);
-      const duration = Math.max(500, Math.abs(this.travel) * 2.5);
+
+      if (!flight) return;
+      if (!flight.duration || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.land(flight.target);
+
+        return;
+      }
       const tick = (now: number) => {
-        const progress = Math.max(0, (now - start) / duration);
+        const progress = Math.max(0, (now - start) / flight.duration);
 
         if (progress >= 1) {
-          const changed = this.value !== target;
-          const returned = !changed && this.travel !== 0;
-
-          this.value = target;
-          if (returned) {
-            this.returned = true;
-            this.refresh();
-          }
-          if (changed) this.notify('change', target);
+          this.land(flight.target);
 
           return;
         }
-        // Spend the first part of the flight retracting the band.
-        const covered = distance * progress;
+        const sample = flight.sample(progress);
 
-        this.position =
-          covered < stretch
-            ? from + Math.sign(this.value - from) * covered
-            : reflect(this.value + Math.sign(this.travel) * (covered - stretch));
+        this.position = sample.position;
+        this.impact = sample.impact;
         this.frame = requestAnimationFrame(tick);
         this.refresh();
       };
 
-      tick(
-        !this.travel || matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? start + duration
-          : start,
-      );
+      tick(start);
+    }
+
+    private land(target: number) {
+      const changed = this.value !== target;
+      const returned = !changed && this.travel !== 0;
+
+      this.value = target;
+      if (returned) {
+        this.returned = true;
+        this.refresh();
+      }
+      if (changed) this.notify('change', target);
     }
   };
 }

@@ -1,0 +1,148 @@
+import { expect, test } from '@playwright/test';
+
+const url = '/iframe.html?id=controls-slingshot-slider--animation-playground&viewMode=story';
+
+test('FR-002 compare identical launches and commit only at landing', async ({ page }) => {
+  const cards = page.locator('trial-slider');
+  const values = page.locator('section > output').filter({ hasText: 'Changes:' });
+  const now = new Date();
+
+  await page.goto(url);
+
+  await expect(cards).toHaveCount(4);
+
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  await page.getByText('Launch all').click();
+  await page.clock.runFor(100);
+
+  await expect(values).toHaveText(Array(4).fill('Value: 50 · Changes: 0'));
+
+  for (const [index, target] of [10, 10, 10, 28].entries()) {
+    await expect(cards.nth(index)).toHaveJSProperty('previewValue', target);
+  }
+
+  await page.clock.runFor(1000);
+
+  await expect(values).toHaveText(
+    [10, 10, 10, 28].map((target) => `Value: ${target} · Changes: 1`),
+  );
+});
+
+test('FR-003–005, FR-008 reset and host writes cancel active flights', async ({ page }) => {
+  const host = page.locator('trial-slider').last();
+  const now = new Date();
+
+  await page.goto(url);
+
+  await expect(host).toBeVisible();
+
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+
+  for (const action of ['reset', 'write', 'disable']) {
+    await page.getByText('Launch all').click();
+    await page.clock.runFor(100);
+
+    await expect(host).toHaveJSProperty('previewValue', 28);
+
+    if (action === 'reset') {
+      await page.getByText('Reset all').click();
+    } else {
+      await host.evaluate((element, operation) => {
+        if (operation === 'write') {
+          Object.assign(element, { value: 25 });
+        } else {
+          Object.assign(element, { disabled: true });
+        }
+      }, action);
+    }
+    await page.clock.runFor(1100);
+
+    await expect(host).toHaveJSProperty('value', action === 'write' ? 25 : 50);
+    await expect(host).toHaveJSProperty('previewValue', null);
+    await expect(page.locator('trial-slider + output').last()).toContainText('Changes: 0');
+  }
+});
+
+test('FR-002 loss changes only the damped lane and a return emits no change', async ({ page }) => {
+  const loss = page.getByLabel(/Energy lost/);
+  const pull = page.getByLabel(/Pull/);
+  const run = page.getByText('Launch all');
+  const values = page.locator('trial-slider + output');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  await loss.press('Home');
+  await run.click();
+
+  await expect(values).toHaveText(Array(4).fill('Value: 10 · Changes: 1'));
+
+  await loss.press('End');
+  await run.click();
+
+  await expect(values.first()).toHaveText('Value: 10 · Changes: 1');
+  await expect(values.last()).toHaveText('Value: 100 · Changes: 1');
+
+  await loss.press('Home');
+  await pull.press('End');
+  await run.click();
+
+  await expect(values).toHaveText(Array(4).fill('Value: 50 · Changes: 0'));
+});
+
+for (const axis of ['horizontal', 'vertical']) {
+  test(`FR-002 pointer preview matches the damped landing on the ${axis} track`, async ({
+    page,
+  }) => {
+    const host = page.locator('trial-slider').last();
+    const rail = host.getByRole('slider');
+    const vertical = axis === 'vertical';
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
+    await page.getByRole('combobox').selectOption(axis);
+    await rail.scrollIntoViewIfNeeded();
+    const box = (await rail.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(vertical ? x : x - box.width / 5, vertical ? y + box.height / 5 : y);
+
+    await expect(host).toHaveJSProperty('value', 50);
+    await expect(host).toHaveJSProperty('previewValue', 85);
+
+    await page.mouse.up();
+
+    await expect(host).toHaveJSProperty('value', 85);
+  });
+
+  test(`FR-001, NFR-002 reduced motion and precise adjustment on ${axis} track`, async ({
+    page,
+  }) => {
+    const rail = page.getByRole('slider', { name: 'Energy loss' });
+    const status = page.locator('trial-slider + output').last();
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
+    await page.getByRole('combobox').selectOption(axis);
+    await page.getByText('One bounce').click();
+    await page.getByText('Launch all').click();
+
+    await expect(rail).toHaveAttribute('aria-orientation', axis);
+    await expect(status).toHaveText('Value: 85 · Changes: 1');
+
+    await rail.press(axis === 'horizontal' ? 'Shift+ArrowRight' : 'Shift+ArrowUp');
+    await rail.press('Enter');
+
+    await expect(status).toHaveText('Value: 86 · Changes: 2');
+
+    await page.getByText('Reset all').click();
+    await rail.press(axis === 'horizontal' ? 'ArrowLeft' : 'ArrowDown');
+    await rail.press('Enter');
+
+    await expect(status).toHaveText('Value: 54 · Changes: 1');
+  });
+}

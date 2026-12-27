@@ -8,6 +8,9 @@ After `pnpm install --frozen-lockfile`, use the workspace root commands.
 | `pnpm storybook:build` | `storybook:build` | Type-check the app and build the static site in `apps/storybook/dist/storybook`.      |
 | `pnpm storybook:test`  | `storybook:e2e`   | Build or restore the site, serve it on port 6016 and run Playwright in Google Chrome. |
 
+Use the [motion trial](../slider-spike/animation.md) to compare timing,
+visual impact and energy loss with the same launch.
+
 The [catalog config](.storybook/main.ts) discovers stories alongside the
 [Slingshot Slider prototype](../slider-spike/README.md#storybook). The glob
 crosses project boundaries. When adding story sources, update the type-check

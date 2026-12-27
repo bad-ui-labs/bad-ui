@@ -1,0 +1,89 @@
+body:has(.flight-lab) {
+  max-width: none;
+}
+.flight-lab {
+  max-width: 1440px;
+  margin: auto;
+  padding: clamp(12px, 2vw, 32px);
+}
+.flight-lab .demo-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.flight-lab .demo-grid > section {
+  padding: 14px;
+}
+.flight-lab .demo-grid h2 {
+  font-size: 1.25rem;
+  margin-bottom: 8px;
+}
+.flight-lab section > output {
+  font-size: 13px;
+}
+@media (min-width: 1160px) {
+  .flight-lab .demo-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .flight-lab .demo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.flight-lab .settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px;
+  margin: 20px 0;
+}
+.flight-lab .settings label {
+  justify-content: space-between;
+}
+.flight-lab input {
+  width: 100%;
+  margin: 0;
+}
+.flight-lab .run,
+.flight-lab [aria-pressed='true'] {
+  background: #4538db;
+  color: white;
+}
+.flight-lab .run:hover,
+.flight-lab [aria-pressed='true']:hover {
+  background: #3429b6;
+}
+@media (max-width: 1159px) and (min-height: 550px) {
+  .flight-lab .settings + .actions {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 0;
+    background: white;
+    border-bottom: 1px solid #dddbe9;
+  }
+  .flight-lab trial-slider {
+    scroll-margin-top: 160px;
+  }
+}
+.flight-lab section > div {
+  font-size: 14px;
+  color: #3429b6;
+  background: #f3f2ff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.flight-lab section p {
+  font-size: 14px;
+  min-height: 3em;
+  margin: 0 0 12px;
+}
+.flight-lab .motion-note {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-lab .motion-note {
+    display: block;
+  }
+}

@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 const baseURL = 'http://127.0.0.1:6016';
 
 export default defineConfig({
-  testMatch: '**/storybook.pw.ts',
+  testMatch: '**/*.pw.ts',
   outputDir: 'dist/storybook-results',
   use: { baseURL, channel: 'chrome', reducedMotion: 'no-preference' },
   webServer: {
