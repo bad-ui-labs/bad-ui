@@ -24,8 +24,8 @@ records what was tested and which combinations remain unverified.
    before observable callbacks. Disable focus synchronously. Expose a focus
    method so consumers do not query private shadow markup.
 3. Start with one installable Web Components package with per-control imports.
-   Separate server-safe exports, browser definitions and opt-in registration.
-   A root import must not register every tag. Decide names and exact export
+   The browser import for a control registers only that control automatically.
+   Keep a definition-only entry for explicit registration. Decide names and exact export
    paths in the packaging work. Keep the spike fixtures private in `apps/`.
 4. Keep motion and form code local to Slingshot Slider. Share its test scenarios
    across consumers. Extract an internal helper only after another component
@@ -52,16 +52,26 @@ multiple integrations. It accepts the measured first-load premium.
 
 ## Integration boundaries
 
+Consumers import the control they use. The default path requires no
+`/register` suffix, separate setup import or application call to
+`customElements.define`. Framework adapters own browser registration.
+Importing a package root must not register the collection. Production builds
+must exclude unused controls. Keep server imports safe without DOM globals
+and make repeated registration idempotent under the conflict policy in #39.
+The [import examples](../architecture.md#distribution) illustrate this contract.
+
 - **HTML.** Use ElementInternals with explicit name, validity, reset and
   disabled handling. Retain a valid zero. Confirm the last committed value
   is the only successful entry while motion is pending.
-- **Angular.** Keep examples for direct binding. When shipping an adapter,
-  begin with one standalone CVA directive for the tested form styles.
+- **Angular.** A named standalone import in the consumer's `imports` must
+  support strict templates without consumer-side `CUSTOM_ELEMENTS_SCHEMA`.
+  Standard forms imports still apply. Start with a ControlValueAccessor
+  directive and use a thin standalone component if needed to meet this contract.
   Revisit a separate FormValueControl wrapper if automatic state inputs
   and typed Signal Forms models justify a second maintained path.
 - **React.** Document direct JSX with typed refs and listener cleanup.
   Keep the controlled rejection and equal-write cases as contract tests.
-  Offer a thin typed wrapper when distributing React support. Keep React
+  A named import of the typed wrapper must be ready to render in JSX. Keep React
   Hook Form in examples and integration tests.
 - **Distribution.** Framework adapters can depend on the element through
   its public API. Consumers of HTML alone should install neither framework.

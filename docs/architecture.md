@@ -19,7 +19,7 @@ interface. They do not reimplement motion, validation timing or focus handling.
 
 Build and verify the element with native forms first. The spike used Vanilla
 for ElementInternals, so repeat those tests on Lit. Then add Angular support
-through a standalone ControlValueAccessor directive, followed by React examples
+through a standalone ControlValueAccessor adapter, followed by React examples
 and a thin typed wrapper. Check both adapters in real forms, including hydration
 and duplicate submission. Evaluate direct use before adding adapters for Vue,
 Svelte or any other framework. Those integrations are possible future work.
@@ -57,12 +57,45 @@ and do not refer to a published package.
 
 ```ts
 // Browser entry for an application using only the slider.
-import '@bad-ui-labs/components/slingshot-slider/register';
+import '@bad-ui-labs/components/slingshot-slider';
 ```
 
-The registration entry defines the selected tag. A definition-only entry
-allows explicit registration. Server-safe exports must load in Node without
-DOM globals. A root import must not eagerly register the collection.
+This browser import registers only the slider. For explicit control, import
+`SlingshotSliderElement` from `@bad-ui-labs/components/slingshot-slider/element`.
+That entry leaves the registry unchanged.
+
+Angular and React consumers use one named import from their adapter.
+Each adapter handles browser registration internally.
+
+```ts
+import { Component } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { SlingshotSlider } from '@bad-ui-labs/angular';
+
+@Component({
+  selector: 'app-example',
+  standalone: true,
+  imports: [SlingshotSlider, ReactiveFormsModule],
+  template: '<bad-slingshot-slider [formControl]="score" />',
+})
+export class Example {
+  readonly score = new FormControl(50, { nonNullable: true });
+}
+```
+
+```tsx
+import { useState } from 'react';
+import { SlingshotSlider } from '@bad-ui-labs/react';
+
+export function Example() {
+  const [score, setScore] = useState(50);
+  return <SlingshotSlider value={score} onChange={setScore} />;
+}
+```
+
+The Angular example must compile with strict templates and no consumer
+schema override. Both adapters must support server imports without DOM
+globals and register only the selected control in the browser.
 HTML consumers should need neither Angular nor React. Decide adapter packaging
 and supported framework versions when preparing each integration.
 
