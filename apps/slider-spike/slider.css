@@ -1,143 +1,150 @@
 :host {
+  --accent: #4538db;
   display: block;
 }
+
 #error {
-  margin: 12px 0 0;
+  margin-block: 12px 0;
   color: #a12d13;
+
+  &:empty {
+    display: none;
+  }
 }
-#error:empty {
-  display: none;
-}
+
 output,
 small {
   font: 600 15px monospace;
 }
+
 small {
-  float: right;
+  float: inline-end;
   color: #ac3912;
 }
-div {
+
+[role='slider'] {
   position: relative;
   touch-action: none;
   cursor: grab;
   height: 44px;
   margin: 44px 14px;
   user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:is([aria-disabled='true'], [aria-readonly='true']) {
+    cursor: not-allowed;
+    touch-action: auto;
+  }
+
+  &::before,
+  & i {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: var(--offset, 0%);
+    translate: 0 -50%;
+    width: var(--span, 100%);
+    height: 6px;
+    background: #dedde4;
+    border-radius: 6px;
+  }
+
+  & i {
+    --offset: var(--from);
+    --span: var(--length);
+    background: #ff7842;
+  }
+
+  & :is(b, em, strong) {
+    position: absolute;
+    top: 50%;
+    left: var(--offset);
+    translate: -50% -50%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+
+  & b {
+    --offset: var(--anchor);
+    width: 10px;
+    background: #171730;
+  }
+
+  & strong {
+    --offset: var(--pos);
+    width: 26px;
+    background: var(--accent);
+    transform: scale(var(--scale));
+    box-shadow: 0 3px #211789;
+  }
+
+  & em {
+    --offset: var(--target);
+    width: 34px;
+    border: 2px dashed #ba4000;
+  }
+
+  /* Coordinates follow the physical pointer axes, including in RTL layouts. */
+  &[aria-orientation='vertical'] {
+    height: 200px;
+    width: 44px;
+    margin: 26px auto;
+
+    &::before,
+    & :is(i, b, em, strong) {
+      left: 50%;
+      top: auto;
+      bottom: var(--offset, 0%);
+      translate: -50% 50%;
+    }
+
+    &::before,
+    & i {
+      width: 6px;
+      height: var(--span, 100%);
+      translate: -50% 0;
+    }
+  }
 }
-div:active {
-  cursor: grabbing;
-}
-div[aria-disabled='true'],
-div[aria-readonly='true'] {
-  cursor: not-allowed;
-  touch-action: auto;
-}
-div:before,
-i,
-b,
-em,
-strong {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-}
-div:before,
-i {
-  content: '';
-  left: 0;
-  width: 100%;
-  height: 6px;
-  background: #dedde4;
-  border-radius: 6px;
-  transform: translateY(-50%);
-}
-i {
-  left: var(--from);
-  width: var(--length);
-  background: #ff7842;
-}
-b {
-  left: var(--anchor);
-  width: 10px;
-  height: 10px;
-  background: #171730;
-}
-strong {
-  left: var(--pos);
-  transform: translate(-50%, -50%) scale(var(--scale));
-  width: 26px;
-  height: 26px;
-  background: #4538db;
-  box-shadow: 0 3px #211789;
-}
-em {
-  left: var(--target);
-  width: 34px;
-  height: 34px;
-  border: 2px dashed #ba4000;
-}
-[aria-orientation='vertical'] {
-  height: 200px;
-  width: 44px;
-  margin: 26px auto;
-}
-[aria-orientation='vertical'] :is(i, b, em, strong),
-[aria-orientation='vertical']:before {
-  left: 50%;
-  top: auto;
-  transform: translate(-50%, 50%);
-}
-[aria-orientation='vertical']:before,
-[aria-orientation='vertical'] i {
-  width: 6px;
-  height: 100%;
-  bottom: 0;
-  transform: translateX(-50%);
-}
-[aria-orientation='vertical'] i {
-  bottom: var(--from);
-  height: var(--length);
-}
-[aria-orientation='vertical'] b {
-  bottom: var(--anchor);
-}
-[aria-orientation='vertical'] strong {
-  bottom: var(--pos);
-  transform: translate(-50%, 50%) scale(var(--scale));
-}
-[aria-orientation='vertical'] em {
-  bottom: var(--target);
-}
+
 footer {
   display: flex;
   gap: 8px;
 }
+
 button {
   border: 0;
   border-radius: 12px;
   background: #efedff;
   color: #3429b6;
   font: bold 20px system-ui;
-  min-width: 44px;
-  height: 46px;
+  min-inline-size: 44px;
+  block-size: 46px;
+
+  &[data-key='Enter'] {
+    flex: 1;
+    background: var(--accent);
+    color: white;
+    font-size: 16px;
+  }
+
+  &:enabled {
+    cursor: pointer;
+
+    &:hover {
+      filter: brightness(0.9);
+    }
+  }
 }
-button:nth-child(2) {
-  flex: 1;
-  background: #4538db;
-  color: white;
-  font-size: 16px;
-}
-button:enabled {
-  cursor: pointer;
-}
-button:enabled:hover {
-  filter: brightness(0.9);
-}
+
 button:disabled,
 [aria-disabled='true'] {
   opacity: 0.5;
 }
+
 :focus-visible {
   outline: 3px solid #ae3700;
   outline-offset: 4px;

@@ -1,89 +1,132 @@
 body:has(.flight-lab) {
-  max-width: none;
+  max-inline-size: none;
 }
+
 .flight-lab {
-  max-width: 1440px;
-  margin: auto;
+  --accent: #4538db;
+  --ink: #191834;
+  --tint: color-mix(in srgb, var(--accent) 7%, white);
+  --border: color-mix(in srgb, var(--accent) 18%, white);
+
+  container: playground / inline-size;
+  max-inline-size: 1440px;
+  margin-inline: auto;
   padding: clamp(12px, 2vw, 32px);
-}
-.flight-lab .demo-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.flight-lab .demo-grid > section {
-  padding: 14px;
-}
-.flight-lab .demo-grid h2 {
-  font-size: 1.25rem;
-  margin-bottom: 8px;
-}
-.flight-lab section > output {
-  font-size: 13px;
-}
-@media (min-width: 1160px) {
-  .flight-lab .demo-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (max-width: 599px) {
-  .flight-lab .demo-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.flight-lab .settings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 18px;
-  margin: 20px 0;
-}
-.flight-lab .settings label {
-  justify-content: space-between;
-}
-.flight-lab input {
-  width: 100%;
-  margin: 0;
-}
-.flight-lab .run,
-.flight-lab [aria-pressed='true'] {
-  background: #4538db;
-  color: white;
-}
-.flight-lab .run:hover,
-.flight-lab [aria-pressed='true']:hover {
-  background: #3429b6;
-}
-@media (max-width: 1159px) and (min-height: 550px) {
-  .flight-lab .settings + .actions {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 8px 0;
-    background: white;
-    border-bottom: 1px solid #dddbe9;
-  }
-  .flight-lab trial-slider {
-    scroll-margin-top: 160px;
-  }
-}
-.flight-lab section > div {
-  font-size: 14px;
-  color: #3429b6;
-  background: #f3f2ff;
-  border-radius: 10px;
-  padding: 8px 12px;
-  margin-bottom: 16px;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
-}
-.flight-lab section p {
-  font-size: 14px;
-  min-height: 3em;
-  margin: 0 0 12px;
-}
-.flight-lab .motion-note {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .flight-lab .motion-note {
-    display: block;
+
+  & :is(h1, h2) {
+    text-wrap: balance;
+  }
+
+  & p {
+    text-wrap: pretty;
+  }
+
+  & .settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 18px;
+    margin-block: 20px;
+
+    & label {
+      justify-content: space-between;
+      font-weight: 500;
+    }
+
+    & b {
+      color: var(--accent);
+    }
+
+    & input {
+      inline-size: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+  }
+
+  & :is(.run, [aria-pressed='true']) {
+    background: var(--accent);
+    color: white;
+
+    &:hover {
+      background: color-mix(in srgb, var(--accent) 80%, black);
+    }
+  }
+
+  & .pull-guide {
+    font-size: 0.875rem;
+    color: color-mix(in srgb, var(--ink) 75%, white);
+    margin-block: 10px 0;
+  }
+
+  & .demo-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+
+    & > section {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 5;
+      border-color: var(--border);
+      padding: 14px;
+      font-size: 0.875rem;
+
+      & :is(h2, p, output) {
+        margin: 0;
+      }
+
+      & h2 {
+        font-size: 1.25rem;
+      }
+
+      & > div {
+        color: #3429b6;
+        background: var(--tint);
+        border-radius: 10px;
+        padding: 8px 12px;
+      }
+
+      & > output {
+        font-size: 0.8125rem;
+      }
+    }
+  }
+
+  @container playground (inline-size >= 570px) {
+    & .demo-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container playground (inline-size >= 1110px) {
+    & .demo-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (height >= 550px) {
+    @container playground (inline-size < 1110px) {
+      & .launch-controls {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        padding-block: 8px;
+        background: white;
+        border-block-end: 1px solid var(--border);
+      }
+
+      & trial-slider {
+        scroll-margin-block-start: 160px;
+      }
+    }
+  }
+
+  & .motion-note {
+    display: none;
+
+    @media (prefers-reduced-motion: reduce) {
+      display: block;
+    }
   }
 }

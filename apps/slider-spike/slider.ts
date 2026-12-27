@@ -162,10 +162,16 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       // Form adapters must sync before cancel() can emit preview-change.
     }
 
-    protected replay(pull: number) {
+    protected preparePull(pull: number) {
+      this.reset();
+
+      return this.aim(pull * this.force, pull);
+    }
+
+    protected releasePull(pull: number, prepared?: Flight) {
       if (this.disabled || this.readOnly) return;
-      this.cancel();
-      this.aim(pull * this.force, pull);
+      // Rebuild the shared launch only if a manual interaction replaced it.
+      if (!prepared || this.flight !== prepared || this.frame) this.preparePull(pull);
       this.launch();
     }
 
@@ -337,6 +343,8 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.travel = travel;
       this.flight = this.plan(this.value, this.position, travel);
       this.predict(this.flight.target);
+
+      return this.flight;
     }
 
     private action(key: string, precise: boolean) {

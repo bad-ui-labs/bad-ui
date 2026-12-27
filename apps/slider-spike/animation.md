@@ -7,7 +7,11 @@ The original stories still use the [spike specification](../../docs/specs/slings
 
 ## Compare the same gesture
 
-Pick a preset, then press **Launch all**. Each replay starts at 50 and clears
+Pick a preset or adjust **Pull**. The orange band shows the stretch from
+50 and the dashed ring shows the predicted landing. The thumb stops at the
+edge after 50% pull, but the remaining pull still counts toward travel.
+Try **One bounce** to see different targets with the same stretch.
+Press **Launch all** to release the prepared thumbs. Each replay starts at 50 and clears
 the event counters. Positive pull means left or down. Change the axis, force
 or loss and replay. The strips above the tracks describe the shared launch.
 Drag a thumb or use the keyboard to explore an individual lane. Its preview

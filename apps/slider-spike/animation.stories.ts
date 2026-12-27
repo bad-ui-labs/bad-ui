@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html, render } from 'lit';
 import { experiment } from './experiment';
-import { baseline, type Trajectory } from './flight';
+import { baseline, type Flight, type Trajectory } from './flight';
 import { LitSlider } from './lit';
 import './demo.css';
 import './animation.css';
@@ -12,16 +12,19 @@ export default {
 } satisfies Meta;
 
 class TrialSlider extends LitSlider {
-  configure(plan: Trajectory, force: number, axis: 'horizontal' | 'vertical') {
+  private prepared?: Flight;
+
+  configure(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical') {
     this.plan = plan;
     this.orientation = axis;
     this.forceMultiplier = force;
-    this.reset();
+    this.prepared = this.preparePull(pull);
+
+    return this.prepared;
   }
 
   run(pull: number) {
-    this.reset();
-    this.replay(pull);
+    this.releasePull(pull, this.prepared);
   }
 }
 
@@ -57,10 +60,8 @@ function lane(name: string, description: string) {
       ${stats}${slider}${status}
     </section>`,
     prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical') {
-      const from = Math.max(0, Math.min(100, 50 - pull));
-      const flight = plan(50, from, pull * force);
+      const flight = slider.configure(plan, pull, force, axis);
 
-      slider.configure(plan, force, axis);
       commits = 0;
       report();
       stats.textContent = `50 → ${flight.target} · ${flight.duration} ms · Hits: ${flight.turns}`;
@@ -116,14 +117,16 @@ function playground() {
 
   function draw() {
     const plans = [baseline, experiment(0), experiment(0, true), experiment(loss)];
+    const [positive, negative] = axis === 'vertical' ? ['down', 'up'] : ['left', 'right'];
+    const direction = pull > 0 ? positive : negative;
 
     lanes.forEach((row, index) => row.prepare(plans[index], pull, force, axis));
     render(
       html`
         <h1>Animation playground</h1>
         <p>
-          Compare a launch from 50 or drag any slider independently. The numbers above each track
-          describe the shared launch.
+          Adjust Pull to stretch the band from 50. The dashed ring marks the landing. Press Launch
+          all to release, or drag one slider to try it independently.
         </p>
         <div class="actions">
           ${presets.map(
@@ -145,7 +148,7 @@ function playground() {
           ${range('Force (×)', force, 0.25, 4, 0.25, (value) => (force = value))}
           ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value) => (loss = value))}
         </div>
-        <div class="actions">
+        <div class="actions launch-controls">
           <button class="run" @click=${() => lanes.forEach((row) => row.launch(pull))}>
             Launch all
           </button>
@@ -170,6 +173,14 @@ function playground() {
             ${Math.round(Math.sqrt(1 - loss / 100) * 100)}%</span
           >
         </div>
+        <p class="pull-guide">
+          ${
+            pull === 0
+              ? 'No tension. Increase or decrease Pull to aim.'
+              : `Pull ${direction} by ${Math.abs(pull)}% of the track.`
+          }
+          ${Math.abs(pull) > 50 ? 'The thumb stops at the edge. Extra pull still increases travel.' : ''}
+        </p>
         <p class="motion-note">
           Reduced motion is active. Landings are immediate. Times below describe full motion.
         </p>

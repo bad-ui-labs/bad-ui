@@ -13,7 +13,7 @@ test('FR-002 compare identical launches and commit only at landing', async ({ pa
 
   await page.clock.install({ time: now });
   await page.clock.pauseAt(new Date(now.getTime() + 1000));
-  await page.getByText('Launch all').click();
+  await page.getByRole('button', { name: 'Launch all' }).click();
   await page.clock.runFor(100);
 
   await expect(values).toHaveText(Array(4).fill('Value: 50 · Changes: 0'));
@@ -41,7 +41,7 @@ test('FR-003–005, FR-008 reset and host writes cancel active flights', async (
   await page.clock.pauseAt(new Date(now.getTime() + 1000));
 
   for (const action of ['reset', 'write', 'disable']) {
-    await page.getByText('Launch all').click();
+    await page.getByRole('button', { name: 'Launch all' }).click();
     await page.clock.runFor(100);
 
     await expect(host).toHaveJSProperty('previewValue', 28);
@@ -68,7 +68,7 @@ test('FR-003–005, FR-008 reset and host writes cancel active flights', async (
 test('FR-002 loss changes only the damped lane and a return emits no change', async ({ page }) => {
   const loss = page.getByLabel(/Energy lost/);
   const pull = page.getByLabel(/Pull/);
-  const run = page.getByText('Launch all');
+  const run = page.getByRole('button', { name: 'Launch all' });
   const values = page.locator('trial-slider + output');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -92,6 +92,70 @@ test('FR-002 loss changes only the damped lane and a return emits no change', as
 });
 
 for (const axis of ['horizontal', 'vertical']) {
+  test(`Pull prepares all ${axis} tracks before launch`, async ({ page }) => {
+    const pull = page.getByLabel(/Pull/);
+    const cards = page.locator('trial-slider');
+    const launch = page.getByRole('button', { name: 'Launch all' });
+    const now = new Date();
+
+    await page.goto(url);
+    await page.getByRole('combobox').selectOption(axis);
+    await page.getByText('One bounce').click();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(new Date(now.getTime() + 1000));
+    await pull.press('ArrowRight');
+    await launch.focus();
+    await page.clock.runFor(1200);
+
+    for (const [index, target] of [66, 66, 66, 83].entries()) {
+      const host = cards.nth(index);
+      const rail = host.getByRole('slider');
+
+      await expect(host).toHaveJSProperty('value', 50);
+      await expect(host).toHaveJSProperty('previewValue', target);
+      await expect(rail.locator('em')).toBeVisible();
+      await expect(host.locator('small')).toContainText('100');
+
+      const geometry = await rail.evaluate((track, vertical) => {
+        const box = track.getBoundingClientRect();
+        const band = track.querySelector('i')!.getBoundingClientRect();
+        const center = (selector: string) => {
+          const item = track.querySelector(selector)!.getBoundingClientRect();
+
+          return vertical
+            ? (box.bottom - item.top - item.height / 2) / box.height
+            : (item.left + item.width / 2 - box.left) / box.width;
+        };
+
+        return {
+          thumb: center('strong'),
+          marker: center('em'),
+          stretch: vertical ? band.height / box.height : band.width / box.width,
+        };
+      }, axis === 'vertical');
+
+      expect(geometry.thumb).toBeCloseTo(0.29, 2);
+      expect(geometry.marker).toBeCloseTo(target / 100, 2);
+      expect(geometry.stretch).toBeCloseTo(0.21, 2);
+    }
+
+    await page.evaluate(() => {
+      document.addEventListener('preview-change', () => {
+        document.body.dataset.previewChanged = 'true';
+      });
+    });
+    await launch.press('Enter');
+    await page.clock.runFor(100);
+
+    await expect(page.locator('body')).not.toHaveAttribute('data-preview-changed', 'true');
+
+    await page.clock.runFor(500);
+
+    await expect(page.locator('trial-slider + output')).toHaveText(
+      [66, 66, 66, 83].map((target) => `Value: ${target} · Changes: 1`),
+    );
+  });
+
   test(`FR-002 pointer preview matches the damped landing on the ${axis} track`, async ({
     page,
   }) => {
@@ -129,7 +193,7 @@ for (const axis of ['horizontal', 'vertical']) {
     await page.goto(url);
     await page.getByRole('combobox').selectOption(axis);
     await page.getByText('One bounce').click();
-    await page.getByText('Launch all').click();
+    await page.getByRole('button', { name: 'Launch all' }).click();
 
     await expect(rail).toHaveAttribute('aria-orientation', axis);
     await expect(status).toHaveText('Value: 85 · Changes: 1');
