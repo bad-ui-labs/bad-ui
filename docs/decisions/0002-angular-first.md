@@ -1,6 +1,8 @@
 # 0002 · Start with Angular and strict TypeScript
 
-**Status** — Accepted
+**Status** — Superseded by [ADR-0003](0003-component-architecture.md)
+
+The implementation order changed. Strict TypeScript remains required.
 
 ## Context
 

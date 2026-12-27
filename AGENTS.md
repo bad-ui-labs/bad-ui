@@ -35,8 +35,9 @@ an undocumented side effect is a bug.
   Expect `bad-ui` and the private `slider-spike` comparison app.
 - Place applications in `apps/*` and libraries in `libs/*`. Extend
   [tsconfig.base.json](tsconfig.base.json) in project configurations.
-- Use Nx and strict TypeScript. The Angular-first decision is under review.
-  Evaluate Web Components in the architecture spike before changing the ADR.
+- Use Nx and strict TypeScript. Follow [ADR-0003](docs/decisions/0003-component-architecture.md)
+  and the [architecture overview](docs/architecture.md). Build the Lit Web
+  Component first and keep framework integration in adapters.
 - Keep changes focused. Explain new dependencies and breaking changes.
 
 ## Verification
