@@ -5,9 +5,6 @@
   "web-types": "./web-types.json",
   "scripts": {
     "dev": "vite --open",
-    "storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
-    "storybook:build": "storybook build --output-dir dist/storybook --disable-telemetry",
-    "storybook:test": "playwright test --config storybook.playwright.ts",
     "measure": "node measure.mjs",
     "react": "vite --config react/vite.config.ts --host 127.0.0.1 --port 4176 --strictPort --bypass-lock --open",
     "react:test": "playwright test --config react/playwright.config.ts",
@@ -36,7 +33,6 @@
     "react-dom": "19.3.1",
     "react-hook-form": "7.94.0",
     "rxjs": "7.8.2",
-    "storybook": "11.1.0",
     "vite": "8.4.5"
   }
 }

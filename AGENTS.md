@@ -32,7 +32,7 @@ an undocumented side effect is a bug.
 - From the repository root, use the Node.js version in [.nvmrc](.nvmrc)
   and the pnpm version pinned in [package.json](package.json). Run
   `pnpm install --frozen-lockfile` and `pnpm exec nx show projects`.
-  Expect `bad-ui` and the private `slider-spike` comparison app.
+  Expect `bad-ui`, `slider-spike` and `storybook`.
 - Place applications in `apps/*` and libraries in `libs/*`. Extend
   [tsconfig.base.json](tsconfig.base.json) in project configurations.
 - Use Nx and strict TypeScript. Follow [ADR-0003](docs/decisions/0003-component-architecture.md)

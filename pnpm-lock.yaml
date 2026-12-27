@@ -279,6 +279,18 @@ importers:
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
+      vite:
+        specifier: 8.4.5
+        version: 8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+
+  apps/storybook:
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.66.1
+        version: 1.66.1
+      '@storybook/web-components-vite':
+        specifier: 11.1.0
+        version: 11.1.0(lit@3.3.3)(storybook@11.1.0(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1))(typescript@6.0.3)(vite@8.4.5(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       storybook:
         specifier: 11.1.0
         version: 11.1.0(@types/react@19.3.4)(prettier@3.10.3)(react@19.3.1)

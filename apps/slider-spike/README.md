@@ -17,27 +17,14 @@ uses the Vanilla implementation and real HTML submission.
 
 ## Storybook
 
-After `pnpm install --frozen-lockfile`, run this from the repository root
-to open [Storybook](http://127.0.0.1:6006) with the Web Components renderer.
-
-```sh
-pnpm --filter slider-spike storybook
-```
+Run `pnpm storybook` from the root. The [Web Components catalog](../storybook/README.md)
+loads the stories next to the prototype.
 
 Under **Controls → Slingshot Slider**, try Default, Disabled, Invalid,
 Reset and Interrupted. Watch the preview, value, change count and last event.
 For Interrupted, press End and Enter on the slider, then choose Write 25
 before landing. Reduced motion skips the flight.
 
-Build the static site and test all five stories in Google Chrome from the root.
-
-```sh
-pnpm --filter slider-spike storybook:build
-pnpm --filter slider-spike storybook:test
-```
-
-The test serves `apps/slider-spike/dist/storybook` on port 6016. Rebuild
-after edits or a regular Vite build, which clears the output directory.
 These stories exercise the private Lit prototype with a simulated host.
 They cover commits and silent writes (FR-002, FR-003), disabled state
 (FR-004), reset (FR-005) and interrupted motion (FR-008). Invalid shows
