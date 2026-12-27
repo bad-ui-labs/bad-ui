@@ -3,18 +3,21 @@
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "nx": {
-    "targets": {
-      "lint": {
-        "command": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'libs/**'",
-        "inputs": [
-          "default",
-          "lintShared"
-        ]
-      }
-    }
+    "includedScripts": [
+      "prepare",
+      "test",
+      "test:watch",
+      "test:types",
+      "lint",
+      "format:check",
+      "format"
+    ]
   },
   "scripts": {
     "prepare": "husky",
+    "storybook": "nx run storybook:serve",
+    "storybook:build": "nx run storybook:build",
+    "storybook:test": "nx run storybook:e2e",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:types": "tsc -p tests/tsconfig.json",

@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "storybook",
+  "projectType": "application",
+  "implicitDependencies": ["slider-spike"],
+  "targets": {
+    "serve": { "cache": false, "continuous": true },
+    "build": {
+      "cache": true,
+      "dependsOn": [],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/pnpm-lock.yaml"
+      ],
+      "outputs": ["{projectRoot}/dist/storybook"]
+    },
+    "e2e": { "dependsOn": ["build"], "cache": false }
+  }
+}

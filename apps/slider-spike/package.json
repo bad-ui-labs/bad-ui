@@ -26,6 +26,7 @@
     "@angular/platform-browser": "22.3.4",
     "@angular/platform-server": "22.3.4",
     "@playwright/test": "1.66.1",
+    "@storybook/web-components-vite": "11.1.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",

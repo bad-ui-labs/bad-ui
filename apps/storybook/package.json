@@ -1,0 +1,16 @@
+{
+  "name": "storybook-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
+    "build": "tsc --noEmit && storybook build --output-dir dist/storybook --disable-telemetry",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@storybook/web-components-vite": "11.1.0",
+    "storybook": "11.1.0",
+    "vite": "8.4.5"
+  }
+}

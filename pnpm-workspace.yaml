@@ -2,4 +2,5 @@ packages:
   - 'apps/*'
   - 'libs/*'
 allowBuilds:
+  esbuild: false
   nx: true
