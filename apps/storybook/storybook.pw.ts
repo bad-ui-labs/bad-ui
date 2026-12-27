@@ -28,7 +28,12 @@ for (const story of ['default', 'disabled', 'invalid', 'reset', 'interrupted']) 
 
     if (story === 'reset' || story === 'interrupted') {
       const reset = story === 'reset';
-      await page.getByRole('button', { name: reset ? 'Reset' : 'Write 25' }).press('Enter');
+      const action = page.getByRole('button', { name: reset ? 'Reset' : 'Write 25' });
+      // Leaving the rail cancels an unlaunched preview but preserves a flight.
+      await action.focus();
+      await expect(action).toBeFocused();
+      await expect(status).toContainText(`Value: ${reset ? 75 : 50} · Preview: 100 · Changes: 0`);
+      await action.press('Enter');
       await page.clock.runFor(600);
       await expect(status).toContainText(`Value: ${reset ? 50 : 25} · Preview: — · Changes: 0`);
     } else {

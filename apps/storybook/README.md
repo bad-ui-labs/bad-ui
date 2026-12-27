@@ -10,8 +10,9 @@ After `pnpm install --frozen-lockfile`, use the workspace root commands.
 
 The [catalog config](.storybook/main.ts) discovers stories alongside the
 [Slingshot Slider prototype](../slider-spike/README.md#storybook). The glob
-crosses project boundaries, so keep the Nx dependency in [project.json](project.json)
-in sync with story sources. Nx hashes both projects, the base tsconfig and
+crosses project boundaries. When adding story sources, update the type-check
+patterns in [tsconfig.json](tsconfig.json) and the Nx dependencies in
+[project.json](project.json). Nx hashes both projects, the base tsconfig and
 the workspace lockfile. It restores the static output on a cache hit.
 The catalog reads source directly and does not need the demo build.
 
