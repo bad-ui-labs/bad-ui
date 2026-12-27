@@ -35,6 +35,15 @@ an undocumented side effect is a bug.
   Expect `bad-ui`, `slider-spike` and `storybook`.
 - Place applications in `apps/*` and libraries in `libs/*`. Extend
   [tsconfig.base.json](tsconfig.base.json) in project configurations.
+- Keep workspace defaults in [nx.json](nx.json). Put explicit project targets,
+  cache settings and project dependencies in a colocated `project.json` with
+  a relative path to the Nx project schema. Omit the file when inference
+  suffices. See the [root](project.json) and [Storybook](apps/storybook/project.json)
+  examples.
+- Keep dependencies and scripts in `package.json`. The root manifest retains
+  `nx.includedScripts` because Nx reads this filter during script discovery.
+  Exclude wrappers such as `storybook:build` to avoid shadowing the target
+  they invoke.
 - Use Nx and strict TypeScript. Follow [ADR-0003](docs/decisions/0003-component-architecture.md)
   and the [architecture overview](docs/architecture.md). Build the Lit Web
   Component first and keep framework integration in adapters.

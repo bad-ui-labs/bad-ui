@@ -11,16 +11,7 @@
       "lint",
       "format:check",
       "format"
-    ],
-    "targets": {
-      "lint": {
-        "command": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'libs/**'",
-        "inputs": [
-          "default",
-          "lintShared"
-        ]
-      }
-    }
+    ]
   },
   "scripts": {
     "prepare": "husky",

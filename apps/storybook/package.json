@@ -2,37 +2,6 @@
   "name": "storybook-app",
   "private": true,
   "type": "module",
-  "nx": {
-    "name": "storybook",
-    "implicitDependencies": [
-      "slider-spike"
-    ],
-    "targets": {
-      "serve": {
-        "cache": false,
-        "continuous": true
-      },
-      "build": {
-        "cache": true,
-        "dependsOn": [],
-        "inputs": [
-          "default",
-          "^default",
-          "{workspaceRoot}/tsconfig.base.json",
-          "{workspaceRoot}/pnpm-lock.yaml"
-        ],
-        "outputs": [
-          "{projectRoot}/dist/storybook"
-        ]
-      },
-      "e2e": {
-        "dependsOn": [
-          "build"
-        ],
-        "cache": false
-      }
-    }
-  },
   "scripts": {
     "serve": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
     "build": "tsc --noEmit && storybook build --output-dir dist/storybook --disable-telemetry",

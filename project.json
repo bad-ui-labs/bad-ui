@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "name": "bad-ui",
+  "targets": {
+    "lint": {
+      "command": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'libs/**'",
+      "inputs": ["default", "lintShared"]
+    }
+  }
+}
