@@ -87,10 +87,15 @@ and [server-safe imports #40](https://github.com/bad-ui-labs/bad-ui/issues/40).
 Test packed types, a plain Node import and hydration with browser registration.
 A guard that silently accepts any existing tag could hide a version conflict.
 
-Before treating the Lit implementation as ready, repeat the native form and
-focus tests on it, verify same-value interruptions in both frameworks and
-check submission with framework and native forms combined. Reassess bundle
-size on the production artifact. Record real device and screen reader coverage
+Before treating the Lit element as ready, repeat the native form and focus
+tests on it. Before shipping each Angular or React integration, run the
+[integration checks](../component-contract.md#integration-checks) with the
+element inside a native form. Verify same-value interruptions, host reset
+precedence during motion, overlapping disabled states, validation ownership
+and a single submission entry without duplicate change notifications.
+
+Reassess bundle size on the production artifact. Record real device and
+screen reader coverage
 before claiming support. Reopen the renderer choice if these checks expose
 a blocker that the Vanilla implementation avoids.
 

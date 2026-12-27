@@ -119,6 +119,29 @@ the visible result and the sequence of notifications. Explain any exclusions.
 Repeat the scenarios in each supported host. Check the native form entry
 inside the preview-clear callback, interrupt a flight with the current value,
 reject a controlled change and try to refocus a disabled field immediately.
-Check that a framework inside a native form produces a single submission
-entry. Define gesture replacement in each component specification.
+Define gesture replacement in each component specification.
 Any future live update mode needs explicit cancellation semantics.
+
+Before shipping each framework integration, test the actual adapter and
+form-associated element together in a native form in a browser.
+
+- **Reset (FR-003, FR-005, FR-008).** Give the element a default of 50 and
+  the host a reset value of 25. Start at 75. Exercise both a native reset
+  button and the framework reset API, first at rest and then during flight.
+  After the original flight deadline, the model and display must still show
+  25, `FormData` must contain one entry of `"25"` for the field, and the
+  preview must be clear. Neither reset may emit a user commit.
+- **Disabled (FR-004, FR-006).** Disable the field through both the host
+  and an enclosing `fieldset`. Test both orders of clearing the flags. While
+  either remains set, reject input and focus, accept host writes and omit
+  the field from `FormData`. Once both clear, restore interaction and submit
+  the latest value once.
+- **Validation (FR-006).** Test a built-in constraint owned by the element
+  and a business rule owned by the host. Fail each independently, then both.
+  Verify native validity reflects the built-in constraint and the framework
+  blocks submission for either failure. Correcting one error must preserve
+  the other. Correct both and verify submission succeeds.
+- **Changes and submission (FR-002, FR-003, FR-006).** For a named, enabled
+  slider, verify one `FormData` entry with the previous value during flight
+  and the accepted value after landing. A changed landing reports one user
+  change. Writing the accepted value back reports none.
