@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "experimentalDecorators": true
   },
-  "include": ["*.ts", "angular/*.ts", "react/*.ts", "react/*.tsx"]
+  "include": ["*.ts", ".storybook/*.ts", "angular/*.ts", "react/*.ts", "react/*.tsx"]
 }
