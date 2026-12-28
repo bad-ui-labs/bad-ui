@@ -14,7 +14,8 @@
   "scripts": {
     "build": "node clean.mjs && tsc -p tsconfig.json",
     "test:types": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tests/tsconfig.json && node --test tests/consumer.ts tests/motion.ts && playwright test --config tests/playwright.config.ts"
+    "test": "tsc -p tests/tsconfig.json && node --test tests/consumer.ts tests/motion.ts",
+    "e2e": "playwright test --config tests/playwright.config.ts"
   },
   "dependencies": {
     "lit": "3.3.3"

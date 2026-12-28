@@ -22,6 +22,20 @@ test('the workspace inherits strict TypeScript checks', () => {
   expect(config?.options.strictNullChecks).not.toBe(false);
 });
 
+test('Chrome runs outside the cacheable components unit tests', { timeout: 30000 }, () => {
+  const cli = resolve('node_modules/nx', nx.bin.nx);
+  const command = [cli, 'show', 'project', 'components', '--json'];
+
+  const output = execFileSync(execPath, command, { encoding: 'utf8' });
+  const { targets } = JSON.parse(output);
+
+  expect(targets.test.cache).toBe(true);
+  expect(targets.test.metadata.scriptContent).not.toContain('playwright');
+  expect(targets.e2e.cache).toBe(false);
+  expect(targets.e2e.dependsOn).toContain('build');
+  expect(targets.e2e.metadata.scriptContent).toContain('playwright test');
+});
+
 test.each(['slider-spike:build', 'components:test'])(
   '%s tracks the pinned and running Node versions',
   { timeout: 30000 },

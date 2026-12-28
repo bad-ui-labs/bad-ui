@@ -104,6 +104,29 @@ for (const vertical of [false, true]) {
   });
 }
 
+for (const action of ['focus', 'disable', 'detach']) {
+  test(`FR-004 focus before the first render: ${action}`, async ({ page }) => {
+    const focused = await page.evaluate(async (operation) => {
+      const field = document.createElement('bad-slingshot-slider');
+
+      document.body.append(field);
+      field.focus();
+      if (operation === 'disable') {
+        field.disabled = true;
+        field.disabled = false;
+      } else if (operation === 'detach') {
+        field.remove();
+        document.body.append(field);
+      }
+      await field.updateComplete;
+
+      return field.shadowRoot?.activeElement?.getAttribute('role') ?? null;
+    }, action);
+
+    expect(focused).toBe(action === 'focus' ? 'slider' : null);
+  });
+}
+
 test('FR-003 initial attributes use the complete range in either order', async ({ page }) => {
   const values = await page.evaluate(() => {
     const container = document.createElement('div');
@@ -266,11 +289,15 @@ test('FR-003, FR-005 atomic updates and attribute rollback', async ({ page }) =>
 for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', 'replace']) {
   test(`FR-003–005, FR-008, NFR-003 interrupt an active flight: ${action}`, async ({ page }) => {
     const host = slider(page);
+    const rail = page.getByRole('slider');
 
     await drag(page, false, 40);
     await page.mouse.up();
+    const start = await rail.evaluate((el) => getComputedStyle(el).getPropertyValue('--pos'));
+
     await page.clock.runFor(100);
 
+    await expect(rail).not.toHaveCSS('--pos', start);
     await expect(host).toHaveJSProperty('previewValue', 70);
     await expect(host).toHaveJSProperty('value', 50);
 

@@ -35,6 +35,17 @@ function units(value: number, places: number): bigint {
   return BigInt(digits) * 10n ** BigInt(shift);
 }
 
+// The widest gap in the range is just inside its largest absolute endpoint.
+// Use the preceding positive float so exact powers of two use the inward gap.
+function widestGap(magnitude: number): number {
+  const bits = new DataView(new ArrayBuffer(8));
+
+  bits.setFloat64(0, magnitude);
+  bits.setBigUint64(0, bits.getBigUint64(0) - 1n);
+
+  return magnitude - bits.getFloat64(0);
+}
+
 export function makeRange({ min, max, step }: Bounds): SliderRange | undefined {
   if (![min, max, step].every(Number.isFinite) || min >= max || step <= 0) return;
   const places = Math.max(decimals(min), decimals(max), decimals(step));
@@ -52,6 +63,7 @@ export function makeRange({ min, max, step }: Bounds): SliderRange | undefined {
   }
 
   if (at(1) === min || at(count - 1) === max) return;
+  if (count > 2 && step < widestGap(Math.max(Math.abs(min), Math.abs(max)))) return;
 
   function indexOf(value: number): number {
     if (value <= min) return 0;

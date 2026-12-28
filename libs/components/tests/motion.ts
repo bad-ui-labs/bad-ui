@@ -17,6 +17,16 @@ test('FR-001 decimal steps and midpoint ties are exact', () => {
   assert.equal(makeRange({ min: 0, max: 1e-6, step: 1e-7 })?.at(3), 3e-7);
 });
 
+test('FR-001 rejects interior collisions even when both endpoint steps are distinct', () => {
+  const min = 10000000000000002;
+  const max = 10000000000000006;
+
+  assert.equal(makeRange({ min, max, step: 1 }), undefined);
+  assert.equal(makeRange({ min: -max, max: -min, step: 1 }), undefined);
+  assert.equal(makeRange({ min, max: max + 4, step: 2 })?.count, 4);
+  assert.equal(makeRange({ min: 1, max: 2 ** 53, step: 1 })?.count, Number.MAX_SAFE_INTEGER);
+});
+
 test('FR-001 precise aiming reaches every step at both settings limits', () => {
   for (const step of [1, 0.1]) {
     const range = makeRange({ min: 0, max: 100, step })!;

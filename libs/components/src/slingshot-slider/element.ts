@@ -56,6 +56,7 @@ export class SlingshotSliderElement extends LitElement {
   private previousAttributes = new Map<RangeKey, string | null>();
   private restoring = false;
   private initialized = false;
+  private pendingFocus?: FocusOptions;
   private initialBaseline?: number;
   private baseline = 50;
   private committed = 50;
@@ -196,6 +197,7 @@ export class SlingshotSliderElement extends LitElement {
 
   set disabled(next: boolean) {
     this.blocked = next;
+    if (next) this.pendingFocus = undefined;
     this.syncAvailability();
     if (next) this.cancel();
   }
@@ -240,13 +242,26 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   override disconnectedCallback(): void {
+    this.pendingFocus = undefined;
     this.cancel();
     super.disconnectedCallback();
   }
 
-  /** Move focus to the keyboard interaction surface. */
-  override focus(options?: FocusOptions): void {
-    if (!this.disabled) this.rail?.focus(options);
+  protected override firstUpdated(): void {
+    const options = this.pendingFocus;
+
+    this.pendingFocus = undefined;
+    if (options && this.isConnected && !this.disabled) this.rail?.focus(options);
+  }
+
+  /** Focus the keyboard surface as soon as it has rendered. */
+  override focus(options: FocusOptions = {}): void {
+    if (this.disabled || !this.isConnected) return;
+    if (this.hasUpdated) {
+      this.rail?.focus(options);
+    } else {
+      this.pendingFocus = options;
+    }
   }
 
   /** Restore the baseline without a user change. */
