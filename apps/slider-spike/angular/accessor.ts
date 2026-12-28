@@ -6,28 +6,32 @@ import type { LitSlider } from '../lit';
   selector:
     'lit-slider[formControl],lit-slider[formControlName],lit-slider[ngModel],lit-slider[formField]',
   providers: [
-    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => SliderAccessor), multi: true },
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef((): typeof SliderAccessor => SliderAccessor),
+      multi: true,
+    },
   ],
   host: { '(change)': 'commit(slider.value)', '(focus-exit)': 'touch()' },
 })
 export class SliderAccessor implements ControlValueAccessor {
   protected readonly slider = inject<ElementRef<LitSlider>>(ElementRef).nativeElement;
-  commit: (value: number) => void = () => {};
-  touch: () => void = () => {};
+  commit: (value: number) => void = (): void => {};
+  touch: () => void = (): void => {};
 
-  writeValue(value: number | null) {
+  writeValue(value: number | null): void {
     this.slider.value = value ?? 50;
   }
 
-  setDisabledState(disabled: boolean) {
+  setDisabledState(disabled: boolean): void {
     this.slider.disabled = disabled;
   }
 
-  registerOnChange(fn: (value: number) => void) {
+  registerOnChange(fn: (value: number) => void): void {
     this.commit = fn;
   }
 
-  registerOnTouched(fn: () => void) {
+  registerOnTouched(fn: () => void): void {
     this.touch = fn;
   }
 }

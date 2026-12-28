@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const story of ['default', 'disabled', 'invalid', 'reset', 'interrupted']) {
-  test(`Slingshot Slider / ${story}`, async ({ page }) => {
+  test(`Slingshot Slider / ${story}`, async ({ page }): Promise<void> => {
     const slider = page.getByRole('slider');
     const status = page.locator('section > output').filter({ hasText: 'Changes:' });
 

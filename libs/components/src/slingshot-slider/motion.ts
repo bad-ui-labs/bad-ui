@@ -9,11 +9,33 @@ export interface Frame {
   scale: number;
 }
 
+interface PathSample {
+  position: number;
+  speed: number;
+  hit: number | undefined;
+}
+
+interface Path {
+  elapsed: number;
+  turns: number;
+  end: number;
+  sample(time: number): PathSample;
+}
+
+export interface Flight {
+  from: number;
+  travel: number;
+  turns: number;
+  end: number;
+  duration: number;
+  sample(ms: number): Frame;
+}
+
 const recoveryMs = 180;
 const decay = 2;
 const normalization = -Math.expm1(-decay);
 
-function scaleAt(speed: number, sinceHit: number) {
+function scaleAt(speed: number, sinceHit: number): number {
   const compression = Math.max(0, 1 - sinceHit / recoveryMs) ** 2;
   const stretch = speed ** 2 / (speed ** 2 + 0.4 ** 2);
 
@@ -22,7 +44,7 @@ function scaleAt(speed: number, sinceHit: number) {
 
 // In normalized time a leg with stopping distance D travels t(2√D − t).
 // The unused distance at a collision is proportional to the remaining energy.
-function dampedPath(anchor: number, travel: number, retention: number) {
+function dampedPath(anchor: number, travel: number, retention: number): Path {
   const legs: { start: number; direction: number; speed: number; until: number }[] = [];
   let start = anchor;
   let direction = Math.sign(travel);
@@ -51,8 +73,8 @@ function dampedPath(anchor: number, travel: number, retention: number) {
     elapsed,
     turns,
     end,
-    sample(time: number) {
-      const index = legs.findIndex((leg) => time < leg.until);
+    sample(time: number): PathSample {
+      const index = legs.findIndex((leg): boolean => time < leg.until);
       const current = index < 0 ? turns : index;
       const leg = legs[current];
       const hit = current ? legs[current - 1].until : undefined;
@@ -67,14 +89,14 @@ function dampedPath(anchor: number, travel: number, retention: number) {
   };
 }
 
-function reflect(position: number) {
+function reflect(position: number): number {
   const offset = position % 200;
 
   return 100 - Math.abs(Math.abs(offset) - 100);
 }
 
 // Unfold lossless reflections so an arbitrarily long pull needs constant space.
-function elasticPath(anchor: number, travel: number) {
+function elasticPath(anchor: number, travel: number): Path {
   const distance = Math.abs(travel);
   const first = travel > 0 ? 100 - anchor : anchor;
   const turns = Math.max(0, Math.ceil((distance - first) / 100));
@@ -84,7 +106,7 @@ function elasticPath(anchor: number, travel: number) {
     elapsed,
     turns,
     end: reflect(anchor + travel),
-    sample(time: number) {
+    sample(time: number): PathSample {
       const covered = time >= elapsed ? distance : time * (2 * elapsed - time);
       const hits = Math.min(turns, Math.floor((covered - first) / 100) + 1);
       const beyond = distance - first - (hits - 1) * 100;
@@ -99,7 +121,12 @@ function elasticPath(anchor: number, travel: number) {
   };
 }
 
-export function planFlight(anchor: number, pull: number, settings: MotionSettings, exact?: number) {
+export function planFlight(
+  anchor: number,
+  pull: number,
+  settings: MotionSettings,
+  exact?: number,
+): Flight {
   const { force, energyLoss } = settings;
   const resistance = exact === undefined ? settings.deceleration : 1;
   const launch = exact === undefined ? pull * force : exact - anchor;
@@ -122,7 +149,7 @@ export function planFlight(anchor: number, pull: number, settings: MotionSetting
   const duration = retractMs + flightMs;
 
   // Invert the exponential clock to keep recovery in real milliseconds.
-  function impactTime(hit: number | undefined) {
+  function impactTime(hit: number | undefined): number {
     if (hit === undefined) return -Infinity;
     if (hit >= path.elapsed) return duration;
 
@@ -154,5 +181,3 @@ export function planFlight(anchor: number, pull: number, settings: MotionSetting
 
   return { from, travel, turns: path.turns, end: path.end, duration, sample };
 }
-
-export type Flight = ReturnType<typeof planFlight>;

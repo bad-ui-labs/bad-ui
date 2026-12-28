@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { html, render } from 'lit';
+import { html, render, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { Braking } from './braking';
 import { experiment } from './experiment';
@@ -16,7 +16,12 @@ export default {
 class TrialSlider extends LitSlider {
   private prepared?: Flight;
 
-  configure(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical') {
+  configure(
+    plan: Trajectory,
+    pull: number,
+    force: number,
+    axis: 'horizontal' | 'vertical',
+  ): Flight {
     this.plan = plan;
     this.orientation = axis;
     this.forceMultiplier = force;
@@ -25,7 +30,7 @@ class TrialSlider extends LitSlider {
     return this.prepared;
   }
 
-  run(pull: number) {
+  run(pull: number): void {
     this.releasePull(pull, this.prepared);
   }
 }
@@ -40,17 +45,24 @@ const presets = [
   { label: 'Multi-bounce', pull: 90, force: 4 },
 ];
 
-function lane(name: string, description: string) {
+interface Lane {
+  card: TemplateResult;
+  prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical'): void;
+  launch(pull: number): void;
+  reset(): void;
+}
+
+function lane(name: string, description: string): Lane {
   const slider = document.createElement('trial-slider') as TrialSlider;
   const status = document.createElement('output');
   const stats = document.createElement('div');
   let commits = 0;
-  const report = () => {
+  const report = (): void => {
     status.textContent = `Value: ${slider.value} · Changes: ${commits}`;
   };
 
   slider.dataset.label = name;
-  slider.addEventListener('change', () => {
+  slider.addEventListener('change', (): void => {
     commits++;
     report();
   });
@@ -61,19 +73,19 @@ function lane(name: string, description: string) {
       <p>${description}</p>
       ${stats}${slider}${status}
     </section>`,
-    prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical') {
+    prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical'): void {
       const flight = slider.configure(plan, pull, force, axis);
 
       commits = 0;
       report();
       stats.textContent = `50 → ${flight.target} · ${Math.round(flight.duration)} ms · Hits: ${flight.turns}`;
     },
-    launch(pull: number) {
+    launch(pull: number): void {
       commits = 0;
       slider.run(pull);
       report();
     },
-    reset() {
+    reset(): void {
       commits = 0;
       slider.reset();
       report();
@@ -81,7 +93,7 @@ function lane(name: string, description: string) {
   };
 }
 
-function playground() {
+function playground(): HTMLElement {
   const root = document.createElement('article');
   const lanes = [
     lane('Original', 'Linear motion with a 500 ms minimum.'),
@@ -104,7 +116,7 @@ function playground() {
     max: number,
     step: number,
     update: (value: number) => void,
-  ) {
+  ): TemplateResult {
     return html`<label
       >${label} <b>${value}</b
       ><input
@@ -113,14 +125,14 @@ function playground() {
         max=${max}
         step=${step}
         .value=${live(String(value))}
-        @input=${(event: Event) => {
+        @input=${(event: Event): void => {
           update((event.target as HTMLInputElement).valueAsNumber);
           draw();
         }}
     /></label>`;
   }
 
-  function slowFinish() {
+  function slowFinish(): void {
     pull = 100;
     force = 1.5;
     loss = 5;
@@ -130,7 +142,7 @@ function playground() {
     draw();
   }
 
-  function draw() {
+  function draw(): void {
     const braking = { curve, deceleration, scope };
     const plans = [
       baseline,
@@ -141,7 +153,7 @@ function playground() {
     const [positive, negative] = axis === 'vertical' ? ['down', 'up'] : ['left', 'right'];
     const direction = pull > 0 ? positive : negative;
 
-    lanes.forEach((row, index) => row.prepare(plans[index], pull, force, axis));
+    lanes.forEach((row, index): void => row.prepare(plans[index], pull, force, axis));
     render(
       html`
         <h1>Animation playground</h1>
@@ -151,10 +163,10 @@ function playground() {
         </p>
         <div class="actions">
           ${presets.map(
-            (preset) =>
+            (preset): TemplateResult =>
               html`<button
                 aria-pressed=${pull === preset.pull && force === preset.force}
-                @click=${() => {
+                @click=${(): void => {
                   pull = preset.pull;
                   force = preset.force;
                   draw();
@@ -166,17 +178,25 @@ function playground() {
           <button @click=${slowFinish}>Slow finish</button>
         </div>
         <div class="settings">
-          ${range('Pull (%)', pull, -100, 100, 1, (value) => (pull = value))}
-          ${range('Force (×)', force, 0.25, 4, 0.25, (value) => (force = value))}
-          ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value) => (loss = value))}
-          ${range('Deceleration (×)', deceleration, 0.25, 1.5, 0.25, (value) => (deceleration = value))}
+          ${range('Pull (%)', pull, -100, 100, 1, (value): void => {
+            pull = value;
+          })}
+          ${range('Force (×)', force, 0.25, 4, 0.25, (value): void => {
+            force = value;
+          })}
+          ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value): void => {
+            loss = value;
+          })}
+          ${range('Deceleration (×)', deceleration, 0.25, 1.5, 0.25, (value): void => {
+            deceleration = value;
+          })}
         </div>
         <div class="actions">
           <label
             >Braking
             <select
               .value=${live(curve)}
-              @change=${(event: Event) => {
+              @change=${(event: Event): void => {
                 curve =
                   (event.target as HTMLSelectElement).value === 'exponential'
                     ? 'exponential'
@@ -192,7 +212,7 @@ function playground() {
             >Deceleration scope
             <select
               .value=${live(scope)}
-              @change=${(event: Event) => {
+              @change=${(event: Event): void => {
                 const value = (event.target as HTMLSelectElement).value;
 
                 scope = value === 'distance' || value === 'flight' ? value : 'final';
@@ -216,14 +236,14 @@ function playground() {
           >
         </div>
         <div class="actions launch-controls">
-          <button class="run" @click=${() => lanes.forEach((row) => row.launch(pull))}>
+          <button class="run" @click=${(): void => lanes.forEach((row): void => row.launch(pull))}>
             Launch all
           </button>
-          <button @click=${() => lanes.forEach((row) => row.reset())}>Reset all</button>
+          <button @click=${(): void => lanes.forEach((row): void => row.reset())}>Reset all</button>
           <label
             >Track
             <select
-              @change=${(event: Event) => {
+              @change=${(event: Event): void => {
                 axis =
                   (event.target as HTMLSelectElement).value === 'vertical'
                     ? 'vertical'
@@ -252,7 +272,7 @@ function playground() {
         <p class="motion-note">
           Reduced motion is active. Landings are immediate. Times below describe full motion.
         </p>
-        <div class="demo-grid">${lanes.map((row) => row.card)}</div>
+        <div class="demo-grid">${lanes.map((row): TemplateResult => row.card)}</div>
       `,
       root,
     );

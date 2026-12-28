@@ -1,4 +1,4 @@
-import { LitElement, html, unsafeCSS } from 'lit';
+import { LitElement, html, unsafeCSS, type TemplateResult } from 'lit';
 import { slider } from './slider';
 import css from './slider.css?inline';
 
@@ -11,25 +11,25 @@ declare global {
 export class LitSlider extends slider(LitElement) {
   static override styles = unsafeCSS(css);
 
-  override connectedCallback() {
+  override connectedCallback(): void {
     super.connectedCallback();
     this.connect();
   }
 
-  override disconnectedCallback() {
+  override disconnectedCallback(): void {
     this.disconnect();
     super.disconnectedCallback();
   }
 
-  protected override refresh() {
+  protected override refresh(): void {
     this.requestUpdate();
   }
 
-  protected override firstUpdated() {
+  protected override firstUpdated(): void {
     this.syncFocus();
   }
 
-  protected override render() {
+  protected override render(): TemplateResult {
     const v = this.view;
 
     return html`<section>

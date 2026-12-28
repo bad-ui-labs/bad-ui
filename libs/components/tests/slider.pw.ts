@@ -1,13 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SlingshotSliderElement } from '@bad-ui-labs/components/slingshot-slider';
 
 const tag = 'bad-slingshot-slider';
 
-function slider(page: Page) {
+function slider(page: Page): Locator {
   return page.locator(tag);
 }
 
-async function drag(page: Page, vertical: boolean, pixels: number) {
+async function drag(page: Page, vertical: boolean, pixels: number): Promise<void> {
   const box = await page.getByRole('slider').boundingBox();
 
   if (!box) throw new Error('Missing rail');
@@ -19,20 +19,20 @@ async function drag(page: Page, vertical: boolean, pixels: number) {
   await page.mouse.move(vertical ? x : x - pixels, vertical ? y + pixels : y);
 }
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }): Promise<void> => {
   await page.goto('/tests/fixture.html');
 
   await expect(page.getByRole('slider', { name: 'Volume' })).toBeVisible();
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const host = document.querySelector('bad-slingshot-slider')!;
     const events: (number | null)[] = [];
 
-    host.addEventListener('preview-change', (e) => {
+    host.addEventListener('preview-change', (e): void => {
       events.push(e.detail);
       host.dataset.previews = JSON.stringify(events);
     });
-    host.addEventListener('change', (e) => {
+    host.addEventListener('change', (e): void => {
       host.dataset.changes = (host.dataset.changes ?? '') + String(e.detail) + ',';
     });
   });
@@ -45,12 +45,12 @@ test.beforeEach(async ({ page }) => {
 for (const vertical of [false, true]) {
   test(`FR-002 pointer capture, two reflections and a single landing (vertical=${vertical})`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     const host = slider(page);
     const rail = page.getByRole('slider');
 
     await host.evaluate(
-      (element, axis) => {
+      (element, axis): void => {
         Object.assign(element, { orientation: axis, force: 4, energyLoss: 50 });
       },
       vertical ? 'vertical' : 'horizontal',
@@ -77,13 +77,17 @@ for (const vertical of [false, true]) {
     await expect(host).toHaveAttribute('data-changes', '28,');
   });
 
-  test(`FR-001 reduced motion and exact commands (vertical=${vertical})`, async ({ page }) => {
+  test(`FR-001 reduced motion and exact commands (vertical=${vertical})`, async ({
+    page,
+  }): Promise<void> => {
     const host = slider(page);
     const rail = page.getByRole('slider');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await host.evaluate(
-      (element, axis) => Object.assign(element, { orientation: axis, deceleration: 0.5 }),
+      (element, axis): void => {
+        Object.assign(element, { orientation: axis, deceleration: 0.5 });
+      },
       vertical ? 'vertical' : 'horizontal',
     );
     await rail.press(vertical ? 'ArrowDown' : 'ArrowLeft');
@@ -102,15 +106,17 @@ for (const vertical of [false, true]) {
   });
 }
 
-test('FR-003 initial attributes use the complete range in either order', async ({ page }) => {
-  const values = await page.evaluate(() => {
+test('FR-003 initial attributes use the complete range in either order', async ({
+  page,
+}): Promise<void> => {
+  const values = await page.evaluate((): number[][] => {
     const container = document.createElement('div');
 
     container.innerHTML = `<bad-slingshot-slider value="0.2" min="-0.5" max="0.5" step="0.1"></bad-slingshot-slider>
       <bad-slingshot-slider step="0.1" max="0.5" min="-0.5" value="0.2"></bad-slingshot-slider>`;
     document.body.append(container);
 
-    return Array.from(container.querySelectorAll('bad-slingshot-slider'), (field) => [
+    return Array.from(container.querySelectorAll('bad-slingshot-slider'), (field): number[] => [
       field.value,
       field.defaultValue,
     ]);
@@ -124,13 +130,13 @@ test('FR-003 initial attributes use the complete range in either order', async (
 
 test('FR-003, FR-008 rejected configuration preserves flight, accepted update wins', async ({
   page,
-}) => {
+}): Promise<void> => {
   const host = slider(page);
 
   await drag(page, false, 40);
   await page.mouse.up();
   await page.clock.runFor(100);
-  const rejected = await host.evaluate((el) =>
+  const rejected = await host.evaluate((el): boolean =>
     (el as SlingshotSliderElement).configure({ min: 200, max: 210, step: 3, value: 205 }),
   );
 
@@ -138,11 +144,13 @@ test('FR-003, FR-008 rejected configuration preserves flight, accepted update wi
   await expect(host).toHaveJSProperty('previewValue', 70);
 
   await page.clock.runFor(50);
-  const observed = await host.evaluate((el) => {
+  const observed = await host.evaluate((el): number[] => {
     const field = el as SlingshotSliderElement;
     const result: number[] = [];
 
-    field.addEventListener('preview-change', () => result.push(field.value, field.defaultValue));
+    field.addEventListener('preview-change', (): void => {
+      result.push(field.value, field.defaultValue);
+    });
     field.configure({ value: 205, min: 200, max: 210, step: 5, defaultValue: 210 });
 
     return result;
@@ -155,14 +163,16 @@ test('FR-003, FR-008 rejected configuration preserves flight, accepted update wi
   await expect(host).not.toHaveAttribute('data-changes', /.+/);
 });
 
-test('FR-005 reset from preview clear suppresses stale recovery and change', async ({ page }) => {
+test('FR-005 reset from preview clear suppresses stale recovery and change', async ({
+  page,
+}): Promise<void> => {
   const host = slider(page);
 
-  await host.evaluate((el) => {
+  await host.evaluate((el): void => {
     const field = el as SlingshotSliderElement;
 
     field.energyLoss = 100;
-    field.addEventListener('preview-change', (event) => {
+    field.addEventListener('preview-change', (event): void => {
       if (event.detail === null) field.reset();
     });
   });
@@ -175,12 +185,12 @@ test('FR-005 reset from preview clear suppresses stale recovery and change', asy
   await expect(page.getByRole('slider')).toHaveCSS('--scale', '1 1');
 });
 
-test('FR-002 lost capture discards a drag before release', async ({ page }) => {
+test('FR-002 lost capture discards a drag before release', async ({ page }): Promise<void> => {
   const host = slider(page);
   const rail = page.getByRole('slider');
 
-  await rail.evaluate((el) =>
-    el.addEventListener('pointerdown', (event) => {
+  await rail.evaluate((el): void =>
+    el.addEventListener('pointerdown', (event): void => {
       el.setAttribute('data-id', String((event as PointerEvent).pointerId));
     }),
   );
@@ -188,7 +198,7 @@ test('FR-002 lost capture discards a drag before release', async ({ page }) => {
 
   await expect(host).toHaveJSProperty('previewValue', 70);
 
-  await rail.evaluate((el) => el.releasePointerCapture(Number(el.getAttribute('data-id'))));
+  await rail.evaluate((el): void => el.releasePointerCapture(Number(el.getAttribute('data-id'))));
   await page.mouse.up();
   await page.clock.runFor(2000);
 
@@ -197,11 +207,13 @@ test('FR-002 lost capture discards a drag before release', async ({ page }) => {
   await expect(host).not.toHaveAttribute('data-changes', /.+/);
 });
 
-test('FR-001 decimal aiming, hidden prediction and non-drag controls', async ({ page }) => {
+test('FR-001 decimal aiming, hidden prediction and non-drag controls', async ({
+  page,
+}): Promise<void> => {
   const host = slider(page);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await host.evaluate((element) => {
+  await host.evaluate((element): void => {
     const field = element as SlingshotSliderElement;
 
     field.configure({ min: -0.5, max: 0.5, step: 0.1, value: 0.2 });
@@ -213,7 +225,7 @@ test('FR-001 decimal aiming, hidden prediction and non-drag controls', async ({ 
   await expect(host.locator('em')).toBeHidden();
   await expect(host.locator('output')).toBeEmpty();
 
-  await host.evaluate((el) => el.removeAttribute('show-prediction'));
+  await host.evaluate((el): void => el.removeAttribute('show-prediction'));
 
   await expect(host.locator('output')).toContainText('0.3');
 
@@ -223,8 +235,16 @@ test('FR-001 decimal aiming, hidden prediction and non-drag controls', async ({ 
   await expect(host).toHaveAttribute('data-changes', '0.3,');
 });
 
-test('FR-003, FR-005 atomic updates and attribute rollback', async ({ page }) => {
-  const result = await slider(page).evaluate(async (element) => {
+test('FR-003, FR-005 atomic updates and attribute rollback', async ({ page }): Promise<void> => {
+  interface RangeSnapshot {
+    accepted: boolean;
+    value: number;
+    reset: number;
+    step: number;
+    attribute: string | null;
+    max: number;
+  }
+  const result = await slider(page).evaluate(async (element): Promise<RangeSnapshot> => {
     const field = element as SlingshotSliderElement;
 
     field.min = 200;
@@ -260,7 +280,9 @@ test('FR-003, FR-005 atomic updates and attribute rollback', async ({ page }) =>
 });
 
 for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', 'replace']) {
-  test(`FR-003–005, FR-008, NFR-003 interrupt an active flight: ${action}`, async ({ page }) => {
+  test(`FR-003–005, FR-008, NFR-003 interrupt an active flight: ${action}`, async ({
+    page,
+  }): Promise<void> => {
     const host = slider(page);
 
     await drag(page, false, 40);
@@ -276,7 +298,7 @@ for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', '
       await drag(page, false, -40);
       await page.mouse.up();
     } else {
-      await host.evaluate((element, operation) => {
+      await host.evaluate((element, operation): void => {
         const field = element as SlingshotSliderElement;
 
         if (operation === 'reset') {
@@ -308,13 +330,15 @@ for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', '
   });
 }
 
-test('FR-002 hiding a prediction during flight preserves the aim and events', async ({ page }) => {
+test('FR-002 hiding a prediction during flight preserves the aim and events', async ({
+  page,
+}): Promise<void> => {
   const host = slider(page);
 
   await drag(page, false, 40);
   await page.mouse.up();
   await page.clock.runFor(100);
-  await host.evaluate((el) => el.setAttribute('show-prediction', 'false'));
+  await host.evaluate((el): void => el.setAttribute('show-prediction', 'false'));
 
   await expect(host.locator('em')).toBeHidden();
   await expect(host).toHaveJSProperty('previewValue', 70);
@@ -326,11 +350,13 @@ test('FR-002 hiding a prediction during flight preserves the aim and events', as
   await expect(host).toHaveAttribute('data-changes', '70,');
 });
 
-test('FR-004 read-only keeps focus and rejects pointer and keyboard edits', async ({ page }) => {
+test('FR-004 read-only keeps focus and rejects pointer and keyboard edits', async ({
+  page,
+}): Promise<void> => {
   const host = slider(page);
   const rail = page.getByRole('slider');
 
-  await host.evaluate((element) => {
+  await host.evaluate((element): void => {
     const field = element as SlingshotSliderElement;
 
     field.readOnly = true;
@@ -348,10 +374,12 @@ test('FR-004 read-only keeps focus and rejects pointer and keyboard edits', asyn
   await expect(host).not.toHaveAttribute('data-previews', /.+/);
 });
 
-test('FR-002 a return does not commit twice or emit a user change', async ({ page }) => {
+test('FR-002 a return does not commit twice or emit a user change', async ({
+  page,
+}): Promise<void> => {
   const host = slider(page);
 
-  await host.evaluate((el) => el.setAttribute('energy-loss', '0'));
+  await host.evaluate((el): void => el.setAttribute('energy-loss', '0'));
   await drag(page, false, 200);
   await page.mouse.up();
   await page.clock.runFor(2500);
@@ -360,11 +388,13 @@ test('FR-002 a return does not commit twice or emit a user change', async ({ pag
   await expect(host).not.toHaveAttribute('data-changes', /.+/);
 });
 
-test('FR-004 disable mid-pull blocks focus and accepts a host write', async ({ page }) => {
+test('FR-004 disable mid-pull blocks focus and accepts a host write', async ({
+  page,
+}): Promise<void> => {
   const host = slider(page);
 
   await drag(page, false, 40);
-  const focused = await host.evaluate((element) => {
+  const focused = await host.evaluate((element): boolean => {
     const field = element as SlingshotSliderElement;
 
     field.disabled = true;

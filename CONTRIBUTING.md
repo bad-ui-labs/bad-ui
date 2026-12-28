@@ -94,6 +94,11 @@ Packed consumer checks belong to [#38](https://github.com/bad-ui-labs/bad-ui/iss
 
 ### Readability
 
+Declare return types on all TypeScript functions, methods, getters and
+callbacks, including tests. Use `void` for side effects and `Promise<void>`
+for asynchronous work without a result. Name reusable object types.
+TypeScript constructors and setters have no return annotation.
+
 Group initial inputs and dependencies, then the work, then the result.
 ESLint requires a blank line after a group of variable declarations and
 before a return following another statement. Keep related declarations

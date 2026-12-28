@@ -1,4 +1,4 @@
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
 import { defaults, makeRange, type Bounds, type SliderConfiguration } from './range.js';
 import { planFlight, type Flight, type MotionSettings } from './motion.js';
 import { styles } from './styles.js';
@@ -19,8 +19,10 @@ interface Drag {
   length: number;
 }
 
-const numberAttribute = (fallback: number) => (text: string | null) =>
-  text === null ? fallback : text.trim() ? Number(text) : NaN;
+const numberAttribute =
+  (fallback: number): ((text: string | null) => number) =>
+  (text: string | null): number =>
+    text === null ? fallback : text.trim() ? Number(text) : NaN;
 
 /** A pull-and-release numeric control. Only a changed landing emits change. */
 export class SlingshotSliderElement extends LitElement {
@@ -32,7 +34,8 @@ export class SlingshotSliderElement extends LitElement {
     value: { attribute: false },
     defaultValue: {
       attribute: 'value',
-      converter: (text: string | null) => (text === null ? null : numberAttribute(50)(text)),
+      converter: (text: string | null): number | null =>
+        text === null ? null : numberAttribute(50)(text),
     },
     orientation: { type: String },
     force: { converter: numberAttribute(1) },
@@ -40,7 +43,7 @@ export class SlingshotSliderElement extends LitElement {
     energyLoss: { attribute: 'energy-loss', converter: numberAttribute(20) },
     showPrediction: {
       attribute: 'show-prediction',
-      converter: (text: string | null) => text !== 'false',
+      converter: (text: string | null): boolean => text !== 'false',
     },
     disabled: { type: Boolean },
     readOnly: { type: Boolean },
@@ -62,7 +65,7 @@ export class SlingshotSliderElement extends LitElement {
   private settings: MotionSettings = { force: 1, deceleration: 1, energyLoss: 20 };
   private blocked = false;
   private locked = false;
-  private abortDrag = () => this.cancel();
+  private abortDrag = (): void => this.cancel();
   private drag?: Drag;
   private flight?: Flight;
   private pull = 0;
@@ -91,7 +94,7 @@ export class SlingshotSliderElement extends LitElement {
     HTMLElement['removeEventListener'];
 
   /** Lower limit of the active range. */
-  get min() {
+  get min(): number {
     return this.range.min;
   }
 
@@ -100,7 +103,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Upper limit of the active range. */
-  get max() {
+  get max(): number {
     return this.range.max;
   }
 
@@ -109,7 +112,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Spacing of reachable values, measured from min. */
-  get step() {
+  get step(): number {
     return this.range.step;
   }
 
@@ -118,7 +121,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Last accepted value. Even an equal write cancels an active gesture. */
-  get value() {
+  get value(): number {
     return this.committed;
   }
 
@@ -141,12 +144,12 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Tentative landing, or null while idle. */
-  get previewValue() {
+  get previewValue(): number | null {
     return this.prediction;
   }
 
   /** Physical track direction. Vertical values increase upwards. */
-  get orientation() {
+  get orientation(): Axis {
     return this.axis;
   }
 
@@ -160,7 +163,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Pull multiplier, from 0.25 to 4. */
-  get force() {
+  get force(): number {
     return this.settings.force;
   }
 
@@ -169,7 +172,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Resistance across the full flight, from 0.25 to 1.5. */
-  get deceleration() {
+  get deceleration(): number {
     return this.settings.deceleration;
   }
 
@@ -178,7 +181,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Whole percentage of remaining travel lost on impact. */
-  get energyLoss() {
+  get energyLoss(): number {
     return this.settings.energyLoss;
   }
 
@@ -187,7 +190,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Disable focus and interaction synchronously. */
-  get disabled() {
+  get disabled(): boolean {
     return this.blocked;
   }
 
@@ -198,7 +201,7 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   /** Prevent edits while preserving focus on the slider. */
-  get readOnly() {
+  get readOnly(): boolean {
     return this.locked;
   }
 
@@ -208,11 +211,11 @@ export class SlingshotSliderElement extends LitElement {
     if (next) this.cancel();
   }
 
-  private get unavailable() {
+  private get unavailable(): boolean {
     return this.disabled || this.readOnly;
   }
 
-  private get rail() {
+  private get rail(): HTMLElement | null | undefined {
     return this.shadowRoot?.querySelector<HTMLElement>('[role=slider]');
   }
 
@@ -222,7 +225,7 @@ export class SlingshotSliderElement extends LitElement {
     this.name = '';
   }
 
-  override attributeChangedCallback(name: string, old: string | null, next: string | null) {
+  override attributeChangedCallback(name: string, old: string | null, next: string | null): void {
     if (this.restoring) return;
     if (name === 'min' || name === 'max' || name === 'step') {
       if (!this.previousAttributes.has(name)) this.previousAttributes.set(name, old);
@@ -230,24 +233,24 @@ export class SlingshotSliderElement extends LitElement {
     super.attributeChangedCallback(name, old, next);
   }
 
-  override connectedCallback() {
+  override connectedCallback(): void {
     super.connectedCallback();
     if (!this.initialized) this.initialize();
     this.requestUpdate();
   }
 
-  override disconnectedCallback() {
+  override disconnectedCallback(): void {
     this.cancel();
     super.disconnectedCallback();
   }
 
   /** Move focus to the keyboard interaction surface. */
-  override focus(options?: FocusOptions) {
+  override focus(options?: FocusOptions): void {
     if (!this.disabled) this.rail?.focus(options);
   }
 
   /** Restore the baseline without a user change. */
-  reset() {
+  reset(): void {
     this.value = this.defaultValue;
   }
 
@@ -279,7 +282,7 @@ export class SlingshotSliderElement extends LitElement {
     return true;
   }
 
-  private initialize() {
+  private initialize(): void {
     if (this.pending) this.configure({});
     this.initialized = true;
     this.baseline = this.range.snap(this.initialBaseline ?? this.range.midpoint);
@@ -287,12 +290,12 @@ export class SlingshotSliderElement extends LitElement {
     this.position = this.range.position(this.value);
   }
 
-  private stage(key: RangeKey, value: number) {
+  private stage(key: RangeKey, value: number): void {
     if (!this.pending) {
       const batch: Partial<Bounds> = {};
 
       this.pending = batch;
-      queueMicrotask(() => {
+      queueMicrotask((): void => {
         if (this.pending !== batch) return;
         if (this.initialized) {
           this.configure({});
@@ -304,7 +307,7 @@ export class SlingshotSliderElement extends LitElement {
     this.pending[key] = value;
   }
 
-  private restoreRangeAttributes() {
+  private restoreRangeAttributes(): void {
     this.restoring = true;
     for (const [key, old] of this.previousAttributes) {
       if (old === null) {
@@ -317,7 +320,7 @@ export class SlingshotSliderElement extends LitElement {
     this.restoring = false;
   }
 
-  private setMotion(key: keyof MotionSettings, value: number, min: number, max: number) {
+  private setMotion(key: keyof MotionSettings, value: number, min: number, max: number): void {
     if (!Number.isFinite(value) || value < min || value > max || this.settings[key] === value) {
       return;
     }
@@ -325,7 +328,7 @@ export class SlingshotSliderElement extends LitElement {
     this.cancel();
   }
 
-  private syncAvailability() {
+  private syncAvailability(): void {
     const rail = this.rail;
 
     if (!rail) return;
@@ -337,18 +340,18 @@ export class SlingshotSliderElement extends LitElement {
     } else {
       rail.tabIndex = 0;
     }
-    this.shadowRoot?.querySelectorAll('button').forEach((button) => {
+    this.shadowRoot?.querySelectorAll('button').forEach((button): void => {
       button.disabled = this.unavailable;
     });
   }
 
-  private notify<K extends keyof SliderEvents>(name: K, detail: SliderEvents[K]['detail']) {
+  private notify<K extends keyof SliderEvents>(name: K, detail: SliderEvents[K]['detail']): void {
     if (this.isConnected) {
       this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
     }
   }
 
-  private predict(next: number | null) {
+  private predict(next: number | null): void {
     const changed = next !== this.prediction;
 
     this.prediction = next;
@@ -356,7 +359,7 @@ export class SlingshotSliderElement extends LitElement {
     if (changed) this.notify('preview-change', next);
   }
 
-  private aim(pull: number, exact?: number) {
+  private aim(pull: number, exact?: number): void {
     const anchor = this.range.position(this.value);
     const destination = exact === undefined ? undefined : this.range.position(exact);
     const plan = planFlight(anchor, pull, this.settings, destination);
@@ -369,14 +372,14 @@ export class SlingshotSliderElement extends LitElement {
     this.predict(exact ?? this.range.landing(plan.end));
   }
 
-  private stopFrame() {
+  private stopFrame(): void {
     this.revision++;
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.scale = 1;
   }
 
-  private cancel() {
+  private cancel(): void {
     this.stopFrame();
     this.release();
     this.flight = undefined;
@@ -387,7 +390,7 @@ export class SlingshotSliderElement extends LitElement {
     this.predict(null);
   }
 
-  private launch() {
+  private launch(): void {
     const plan = this.flight;
     const target = this.prediction;
 
@@ -398,7 +401,7 @@ export class SlingshotSliderElement extends LitElement {
       return;
     }
     const start = performance.now();
-    const tick = (now: number) => {
+    const tick = (now: number): void => {
       const elapsed = Math.max(0, now - start);
 
       if (elapsed >= plan.duration) {
@@ -418,7 +421,7 @@ export class SlingshotSliderElement extends LitElement {
     tick(start);
   }
 
-  private land(target: number, plan?: Flight, start = 0) {
+  private land(target: number, plan?: Flight, start = 0): void {
     const changed = target !== this.value;
     const returned = !changed && this.pull !== 0;
 
@@ -437,8 +440,8 @@ export class SlingshotSliderElement extends LitElement {
     if (plan && revision === this.revision && this.isConnected) this.recover(plan, start);
   }
 
-  private recover(plan: Flight, start: number) {
-    const tick = (now: number) => {
+  private recover(plan: Flight, start: number): void {
+    const tick = (now: number): void => {
       this.scale = plan.sample(Math.max(plan.duration, now - start)).scale;
       this.frame = this.scale < 1 ? requestAnimationFrame(tick) : 0;
       this.requestUpdate();
@@ -447,11 +450,11 @@ export class SlingshotSliderElement extends LitElement {
     tick(performance.now());
   }
 
-  private coordinate(event: PointerEvent) {
+  private coordinate(event: PointerEvent): number {
     return this.axis === 'vertical' ? event.clientY : -event.clientX;
   }
 
-  private begin(event: PointerEvent) {
+  private begin(event: PointerEvent): void {
     if (this.unavailable || this.drag || !event.isPrimary || event.button !== 0) return;
     const rail = event.currentTarget as HTMLElement;
     const rect = rail.getBoundingClientRect();
@@ -467,14 +470,14 @@ export class SlingshotSliderElement extends LitElement {
     window.addEventListener('blur', this.abortDrag);
   }
 
-  private move(event: PointerEvent) {
+  private move(event: PointerEvent): void {
     const drag = this.drag;
 
     if (drag?.id !== event.pointerId) return;
     this.aim((100 * (this.coordinate(event) - drag.start)) / drag.length);
   }
 
-  private finish(event: PointerEvent) {
+  private finish(event: PointerEvent): void {
     if (this.drag?.id !== event.pointerId) return;
     this.move(event);
     if (!this.drag) return;
@@ -482,11 +485,11 @@ export class SlingshotSliderElement extends LitElement {
     this.launch();
   }
 
-  private lost(event: PointerEvent) {
+  private lost(event: PointerEvent): void {
     if (this.drag?.id === event.pointerId) this.cancel();
   }
 
-  private release() {
+  private release(): void {
     const drag = this.drag;
 
     if (!drag) return;
@@ -495,7 +498,7 @@ export class SlingshotSliderElement extends LitElement {
     if (drag.rail.hasPointerCapture(drag.id)) drag.rail.releasePointerCapture(drag.id);
   }
 
-  private action(key: string, precise: boolean) {
+  private action(key: string, precise: boolean): void {
     if (this.unavailable || this.drag || this.flying) return;
     if (key === 'Enter' || key === ' ') {
       this.launch();
@@ -517,7 +520,7 @@ export class SlingshotSliderElement extends LitElement {
     this.aim(distance / this.force, target);
   }
 
-  private keydown(event: KeyboardEvent) {
+  private keydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       this.cancel();
 
@@ -535,13 +538,13 @@ export class SlingshotSliderElement extends LitElement {
     this.action(event.key, event.shiftKey);
   }
 
-  private leave(event: FocusEvent) {
+  private leave(event: FocusEvent): void {
     if (this.shadowRoot?.contains(event.relatedTarget as Node | null) || this.disabled) return;
     if (!this.flying && this.flight) this.cancel();
     this.notify('focus-exit', this.value);
   }
 
-  private get geometry() {
+  private get geometry(): string {
     const anchor = this.range.position(this.value);
     const target =
       this.showPrediction && this.prediction !== null
@@ -553,7 +556,7 @@ export class SlingshotSliderElement extends LitElement {
     return `--anchor:${anchor}%;--pos:${this.position}%;--target:${target}%;--scale:${scale.join(' ')};--from:${Math.min(anchor, this.position)}%;--length:${Math.abs(anchor - this.position)}%`;
   }
 
-  private get hint() {
+  private get hint(): string {
     if (this.returned) return `Back at ${this.value}`;
     if (!this.showPrediction || this.prediction === null) return '';
     const turns = this.flight?.turns ?? 0;
@@ -567,7 +570,7 @@ export class SlingshotSliderElement extends LitElement {
     return `Preview: ${this.prediction}${reflection}`;
   }
 
-  protected override render() {
+  protected override render(): TemplateResult {
     return html`<section @keydown=${this.keydown} @focusout=${this.leave}>
       <header><span>${this.value}</span><output>${this.hint}</output></header>
       <span hidden id="instructions"
@@ -600,7 +603,7 @@ export class SlingshotSliderElement extends LitElement {
           type="button"
           aria-label="Decrease"
           ?disabled=${this.unavailable}
-          @click=${() => this.action('ArrowLeft', true)}
+          @click=${(): void => this.action('ArrowLeft', true)}
         >
           −
         </button>
@@ -608,7 +611,7 @@ export class SlingshotSliderElement extends LitElement {
           type="button"
           class="launch"
           ?disabled=${this.unavailable}
-          @click=${() => this.action('Enter', true)}
+          @click=${(): void => this.action('Enter', true)}
         >
           Launch
         </button>
@@ -616,7 +619,7 @@ export class SlingshotSliderElement extends LitElement {
           type="button"
           aria-label="Increase"
           ?disabled=${this.unavailable}
-          @click=${() => this.action('ArrowRight', true)}
+          @click=${(): void => this.action('ArrowRight', true)}
         >
           +
         </button>

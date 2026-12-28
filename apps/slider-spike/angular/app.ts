@@ -8,7 +8,14 @@ import {
   NG_VALIDATORS,
   NgModel,
 } from '@angular/forms';
-import { form, FormField, min, disabled, readonly as readOnlyRule } from '@angular/forms/signals';
+import {
+  form,
+  FormField,
+  min,
+  disabled,
+  readonly as readOnlyRule,
+  type FieldTree,
+} from '@angular/forms/signals';
 import { SignalSlider } from './signal-slider';
 import { SliderAccessor } from './accessor';
 
@@ -94,15 +101,15 @@ export class App {
   readonly field = this.createField(this.amount);
   readonly nativeField = this.createField(this.nativeAmount);
 
-  write() {
+  write(): void {
     this.raw = this.classic = 75;
     this.reactive.setValue(75);
     this.amount.set(75);
     this.nativeAmount.set(75);
   }
 
-  toggle() {
-    this.locked.update((v) => !v);
+  toggle(): void {
+    this.locked.update((v): boolean => !v);
     if (this.locked()) {
       this.reactive.disable();
     } else {
@@ -110,7 +117,7 @@ export class App {
     }
   }
 
-  reset(model: NgModel) {
+  reset(model: NgModel): void {
     this.raw = this.classic = 50;
     this.left = false;
     this.reactive.reset();
@@ -119,11 +126,11 @@ export class App {
     this.nativeField().reset(50);
   }
 
-  private createField(amount: typeof this.amount) {
-    return form(amount, (path) => {
+  private createField(amount: typeof this.amount): FieldTree<number> {
+    return form(amount, (path): void => {
       min(path, 60);
-      disabled(path, { when: () => this.locked() });
-      readOnlyRule(path, { when: () => this.viewOnly() });
+      disabled(path, { when: (): boolean => this.locked() });
+      readOnlyRule(path, { when: (): boolean => this.viewOnly() });
     });
   }
 }

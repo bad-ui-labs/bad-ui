@@ -5,13 +5,13 @@ import nx from 'nx/package.json';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
 
-test('the workspace inherits strict TypeScript checks', () => {
+test('the workspace inherits strict TypeScript checks', (): void => {
   const config = ts.getParsedCommandLineOfConfigFile(
     resolve('tsconfig.json'),
     {},
     {
       ...ts.sys,
-      onUnRecoverableConfigFileDiagnostic(diagnostic) {
+      onUnRecoverableConfigFileDiagnostic(diagnostic): never {
         throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
       },
     },
@@ -25,7 +25,7 @@ test('the workspace inherits strict TypeScript checks', () => {
 test.each(['slider-spike:build', 'components:test'])(
   '%s tracks the pinned and running Node versions',
   { timeout: 30000 },
-  (target) => {
+  (target): void => {
     const cli = resolve('node_modules/nx', nx.bin.nx);
     const command = [cli, 'show', 'target', 'inputs', target, '--json'];
 

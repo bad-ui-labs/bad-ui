@@ -10,5 +10,5 @@ await app.whenStable();
 const after = document.querySelectorAll('lit-slider');
 
 document.body.dataset.reused = String(
-  before.length === 5 && before.every((node, i) => node === after[i]),
+  before.length === 5 && before.every((node, i): boolean => node === after[i]),
 );

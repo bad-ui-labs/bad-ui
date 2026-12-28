@@ -26,15 +26,15 @@ export class VanillaSlider extends slider(HTMLElement) {
  </section>`;
   }
 
-  connectedCallback() {
+  connectedCallback(): void {
     this.connect();
   }
 
-  disconnectedCallback() {
+  disconnectedCallback(): void {
     this.disconnect();
   }
 
-  protected override refresh() {
+  protected override refresh(): void {
     const v = this.view;
     const rail = this.root.querySelector<HTMLElement>('[role=slider]')!;
 

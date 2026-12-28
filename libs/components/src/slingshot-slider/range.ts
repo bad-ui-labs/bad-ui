@@ -10,14 +10,24 @@ export interface SliderConfiguration {
 export const defaults = { min: 0, max: 100, step: 1 };
 export type Bounds = typeof defaults;
 
+interface SliderRange extends Bounds {
+  count: number;
+  midpoint: number;
+  at(index: number): number;
+  indexOf(value: number): number;
+  snap(value: number): number;
+  position(value: number): number;
+  landing(position: number): number;
+}
+
 // Convert the decimal spelling (including exponent notation) to whole units.
-function decimals(value: number) {
+function decimals(value: number): number {
   const [base, exponent = '0'] = String(value).split('e');
 
   return Math.max(0, (base.split('.')[1]?.length ?? 0) - Number(exponent));
 }
 
-function units(value: number, places: number) {
+function units(value: number, places: number): bigint {
   const [base, exponent = '0'] = String(value).split('e');
   const digits = base.replace('.', '');
   const shift = places + Number(exponent) - (base.split('.')[1]?.length ?? 0);
@@ -25,7 +35,7 @@ function units(value: number, places: number) {
   return BigInt(digits) * 10n ** BigInt(shift);
 }
 
-export function makeRange({ min, max, step }: Bounds) {
+export function makeRange({ min, max, step }: Bounds): SliderRange | undefined {
   if (![min, max, step].every(Number.isFinite) || min >= max || step <= 0) return;
   const places = Math.max(decimals(min), decimals(max), decimals(step));
   const start = units(min, places);
@@ -35,7 +45,7 @@ export function makeRange({ min, max, step }: Bounds) {
 
   if (span % stride || !Number.isSafeInteger(count)) return;
 
-  function at(index: number) {
+  function at(index: number): number {
     const bounded = Math.max(0, Math.min(count, index));
 
     return Number(`${start + BigInt(bounded) * stride}e-${places}`);
@@ -43,7 +53,7 @@ export function makeRange({ min, max, step }: Bounds) {
 
   if (at(1) === min || at(count - 1) === max) return;
 
-  function indexOf(value: number) {
+  function indexOf(value: number): number {
     if (value <= min) return 0;
     if (value >= max) return count;
     const precision = Math.max(places, decimals(value));
@@ -62,9 +72,9 @@ export function makeRange({ min, max, step }: Bounds) {
     count,
     at,
     indexOf,
-    snap: (value: number) => at(indexOf(value)),
-    position: (value: number) => 100 * (indexOf(value) / count),
-    landing: (position: number) => at(Math.round((position * count) / 100)),
+    snap: (value: number): number => at(indexOf(value)),
+    position: (value: number): number => 100 * (indexOf(value) / count),
+    landing: (position: number): number => at(Math.round((position * count) / 100)),
     midpoint: at(Math.ceil(count / 2)),
   };
 }
