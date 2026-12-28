@@ -92,6 +92,44 @@ test('FR-002 loss changes only the damped lane and a return emits no change', as
 });
 
 for (const axis of ['horizontal', 'vertical']) {
+  test(`FR-002 full loss commits at impact and recovers in place on the ${axis} track`, async ({
+    page,
+  }) => {
+    const rail = page.getByRole('slider', { name: 'Energy loss' });
+    const status = page.locator('trial-slider + output').last();
+    const now = new Date();
+    const ratio = () =>
+      rail.locator('strong').evaluate((thumb, vertical) => {
+        const { width, height } = thumb.getBoundingClientRect();
+
+        return vertical ? height / width : width / height;
+      }, axis === 'vertical');
+
+    await page.goto(url);
+    await page.getByRole('combobox').selectOption(axis);
+    await page.getByText('One bounce').click();
+    await page.getByLabel(/Energy lost/).press('End');
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(new Date(now.getTime() + 1000));
+    await page.getByRole('button', { name: 'Launch all' }).click();
+    await page.clock.runFor(250);
+
+    await expect(status).toHaveText('Value: 100 · Changes: 1');
+    await expect(rail).toHaveCSS('--pos', '100%');
+    expect(await ratio()).toBeLessThan(0.65);
+
+    await page.clock.runFor(80);
+
+    await expect(rail).toHaveCSS('--pos', '100%');
+    expect(await ratio()).toBeGreaterThan(0.7);
+
+    await page.clock.runFor(120);
+
+    await expect(rail).toHaveCSS('--pos', '100%');
+    await expect(status).toHaveText('Value: 100 · Changes: 1');
+    expect(await ratio()).toBeCloseTo(1);
+  });
+
   test(`Visual impact stretches along the ${axis} axis and resets to a circle`, async ({
     page,
   }) => {

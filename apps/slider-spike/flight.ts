@@ -2,6 +2,7 @@ export interface Flight {
   target: number;
   duration: number;
   turns: number;
+  recoveryScale?: (msAfterLanding: number) => number;
   sample: (progress: number) => { position: number; axisScale: number };
 }
 

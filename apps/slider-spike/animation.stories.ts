@@ -85,7 +85,7 @@ function playground() {
     lane('Original', 'Linear motion with a 500 ms minimum.'),
     lane('Elastic', 'Accelerate, reflect and slow to a stop.'),
     lane('Visual impact', 'Stretch at speed, squash on impact. Same path as Elastic.'),
-    lane('Energy loss', 'Each hit consumes part of the remaining travel.'),
+    lane('Energy loss', 'Compress on impact. At 100% loss, recover in place.'),
   ];
   let pull = 90;
   let force = 4;
@@ -116,7 +116,7 @@ function playground() {
   }
 
   function draw() {
-    const plans = [baseline, experiment(0), experiment(0, true), experiment(loss)];
+    const plans = [baseline, experiment(0), experiment(0, 'stretch'), experiment(loss, 'bounce')];
     const [positive, negative] = axis === 'vertical' ? ['down', 'up'] : ['left', 'right'];
     const direction = pull > 0 ? positive : negative;
 

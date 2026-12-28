@@ -69,8 +69,20 @@ function compression(anchor: number, travel: number, unfolded: number) {
   return crosses ? Math.max(0, 1 - Math.abs(unfolded - edge) / 12) : 0;
 }
 
+const recoveryMs = 180;
+
+// Recover in wall-clock time even when little or no travel remains after impact.
+function recover(msAfterHit: number) {
+  const progress = Math.min(1, Math.max(0, msAfterHit / recoveryMs));
+
+  return 1 - 0.35 * (1 - progress) ** 2;
+}
+
 /** The spike accepts whole percentages so every lossy path shrinks by at least 1% per impact. */
-export function experiment(lossPercent: number, showImpact = false): Trajectory {
+export function experiment(
+  lossPercent: number,
+  effect: 'plain' | 'stretch' | 'bounce' = 'plain',
+): Trajectory {
   if (!Number.isInteger(lossPercent) || lossPercent < 0 || lossPercent > 100) {
     throw new RangeError('Energy loss must be an integer from 0 to 100');
   }
@@ -89,33 +101,52 @@ export function experiment(lossPercent: number, showImpact = false): Trajectory 
     const peakSpeed = (2 * speed * elapsed) / duration;
     const turns = path?.turns ?? baseline(anchor, from, travel).turns;
     const end = path?.end ?? reflect(anchor + travel);
+    const impacts =
+      effect === 'bounce' && path
+        ? path.legs
+            .slice(0, turns)
+            .reverse()
+            .map((leg) => duration * ((retract + leg.until) / elapsed))
+        : [];
+    const lastHit = impacts[0];
+    const recoveryScale =
+      lastHit !== undefined && duration - lastHit < recoveryMs
+        ? (ms: number) => recover(duration - lastHit + ms)
+        : undefined;
 
     return {
       duration,
       turns,
+      recoveryScale,
       target: Math.round(end),
       sample(progress) {
         const time = elapsed * progress;
 
-        if (progress >= 1) return { position: end, axisScale: 1 };
+        if (progress >= 1) return { position: end, axisScale: recoveryScale?.(0) ?? 1 };
         if (time < retract) {
           const fraction = time / retract;
           const position = from + (anchor - from) * fraction ** 2;
 
-          return { position, axisScale: showImpact ? thumbScale(peakSpeed * fraction) : 1 };
+          return {
+            position,
+            axisScale: effect === 'stretch' ? thumbScale(peakSpeed * fraction) : 1,
+          };
         }
         const flightTime = time - retract;
 
         if (path) {
-          return { position: positionAt(path.legs, flightTime, end), axisScale: 1 };
+          const ms = progress * duration;
+          const hit = impacts.find((at) => at <= ms);
+          const axisScale = hit === undefined ? 1 : recover(ms - hit);
+
+          return { position: positionAt(path.legs, flightTime, end), axisScale };
         }
         const covered = flightTime * (2 * speed - flightTime);
         const unfolded = anchor + Math.sign(travel) * covered;
         const position = reflect(unfolded);
         const speedPerMs = peakSpeed * (1 - flightTime / speed);
-        const axisScale = showImpact
-          ? thumbScale(speedPerMs, compression(anchor, travel, unfolded))
-          : 1;
+        const impact = effect === 'plain' ? 0 : compression(anchor, travel, unfolded);
+        const axisScale = thumbScale(effect === 'stretch' ? speedPerMs : 0, impact);
 
         return { position, axisScale };
       },

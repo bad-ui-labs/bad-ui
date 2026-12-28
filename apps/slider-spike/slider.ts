@@ -31,6 +31,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private blocked = false;
     private locked = false;
     private frame = 0;
+    private recoveryFrame = 0;
     private flight?: Flight;
     private axisScale = 1;
     private travel = 0;
@@ -328,11 +329,11 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     }
 
     private cancel() {
+      this.stopRecovery();
       this.returned = false;
       cancelAnimationFrame(this.frame);
       this.frame = 0;
       this.flight = undefined;
-      this.axisScale = 1;
       this.travel = 0;
       this.position = this.value;
       this.release();
@@ -340,6 +341,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     }
 
     private aim(travel: number, pull = travel / this.force) {
+      this.stopRecovery();
       this.returned = false;
       this.position = limit(this.value - pull);
       this.travel = travel;
@@ -383,7 +385,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         const progress = Math.max(0, (now - start) / flight.duration);
 
         if (progress >= 1) {
-          this.land(flight.target);
+          this.land(flight.target, flight.recoveryScale);
 
           return;
         }
@@ -398,11 +400,29 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       tick(start);
     }
 
-    private land(target: number) {
+    private stopRecovery() {
+      cancelAnimationFrame(this.recoveryFrame);
+      this.recoveryFrame = 0;
+      this.axisScale = 1;
+    }
+
+    private recoverShape(scaleAt: (ms: number) => number) {
+      const start = performance.now();
+      const tick = (now: number) => {
+        this.axisScale = scaleAt(now - start);
+        this.recoveryFrame = this.axisScale < 1 ? requestAnimationFrame(tick) : 0;
+        this.refresh();
+      };
+
+      tick(start);
+    }
+
+    private land(target: number, recoveryScale?: Flight['recoveryScale']) {
       const changed = this.value !== target;
       const returned = !changed && this.travel !== 0;
 
       this.value = target;
+      if (recoveryScale && this.isConnected) this.recoverShape(recoveryScale);
       if (returned) {
         this.returned = true;
         this.refresh();

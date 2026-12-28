@@ -15,7 +15,7 @@ test('retains the original timing and uses distance for experimental launches', 
 
 test('visual compression changes neither the sampled path nor the landing', () => {
   const elastic = experiment(0)(50, 30, 80);
-  const visual = experiment(0, true)(50, 30, 80);
+  const visual = experiment(0, 'stretch')(50, 30, 80);
   const samples = Array.from({ length: 101 }, (_, index) => index / 100);
 
   expect(visual.target).toBe(70);
@@ -28,7 +28,7 @@ test('visual compression changes neither the sampled path nor the landing', () =
 });
 
 test('visual stretch peaks at the anchor and fades as the thumb slows', () => {
-  const visual = experiment(0, true);
+  const visual = experiment(0, 'stretch');
   const long = visual(50, 5, 45);
   const tiny = visual(50, 49, 1);
   const peak = long.sample(0.5).axisScale;
@@ -40,6 +40,36 @@ test('visual stretch peaks at the anchor and fades as the thumb slows', () => {
   expect(long.sample(0.75).axisScale).toBeLessThan(peak);
   expect(long.sample(1).axisScale).toBe(1);
   expect(tiny.sample(0.5).axisScale).toBeLessThan(1.01);
+});
+
+test('energy loss compresses on each impact without changing the trajectory', () => {
+  const plain = experiment(50)(50, 0, 360);
+  const visual = experiment(50, 'bounce')(50, 0, 360);
+  const samples = Array.from({ length: visual.duration + 1 }, (_, ms) => ms / visual.duration);
+
+  expect(visual.target).toBe(plain.target);
+  expect(visual.duration).toBe(plain.duration);
+  expect(samples.map((t) => visual.sample(t).position)).toEqual(
+    samples.map((t) => plain.sample(t).position),
+  );
+
+  for (const loss of [0, 50, 100]) {
+    const flight = experiment(loss, 'bounce')(50, 0, 360);
+    const frames = samples.map((t) => flight.sample(t).axisScale);
+    const hits = frames.filter((scale, index) => scale < 0.8 && frames[index - 1] >= 0.8);
+
+    expect(hits).toHaveLength(flight.turns);
+  }
+});
+
+test('full loss recovers at rest and an exact stop without impact stays round', () => {
+  const plan = experiment(100, 'bounce');
+  const flight = plan(50, 30, 80);
+
+  expect(flight.sample(1)).toEqual({ position: 100, axisScale: 0.65 });
+  expect(flight.recoveryScale?.(90)).toBeCloseTo(0.9125);
+  expect(flight.recoveryScale?.(180)).toBe(1);
+  expect(plan(50, 0, 50).recoveryScale).toBeUndefined();
 });
 
 test.each([

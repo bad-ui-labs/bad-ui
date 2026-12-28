@@ -48,6 +48,13 @@ depends on the next browser frame.
   uses the same initial force. Less remaining travel also shortens the flight.
   With 0% loss the path matches Elastic. With 100% loss the first hit stops
   the thumb. Ending exactly at an edge requires no reflection.
+  Compression recovers over 180 ms. Any remaining recovery after landing
+  changes only the shape and never delays the commit. Reduced motion skips it.
+
+For a long slowdown after one hit, try Pull 100%, Force 1.5 and loss 5%.
+The thumb reaches 100 after about 247 ms, then brakes for another 380 ms
+before landing at 5. Loss controls the remaining distance at impact.
+There is no independent braking duration control.
 
 For the multi-bounce preset, travel is 360. Reaching 100 spends 50. Half
 of 310 remains, so the thumb travels 100 back to zero. Half of the remaining
