@@ -38,8 +38,10 @@ depends on the next browser frame.
   the square root of the visible stretch plus absolute travel, with an 80 ms
   minimum for nonzero launches. Short gestures finish sooner. Fast impacts
   can be easy to miss.
-- **Visual impact** compresses the thumb along the track near a reflecting
-  edge. The center, timing, preview and committed value match Elastic.
+- **Visual impact** stretches the thumb along the track by up to 35% as
+  speed rises. The perpendicular scale is reciprocal to preserve area.
+  At a reflecting edge the thumb compresses instead. It returns to a circle
+  at rest. The center, timing, preview and committed value match Elastic.
 - **Energy loss** reduces the remaining stopping distance at each impact.
   With constant braking this distance is proportional to kinetic energy.
   Losing half the energy retains about 71% of the incoming speed. The launch

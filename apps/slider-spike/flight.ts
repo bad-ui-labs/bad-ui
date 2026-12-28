@@ -2,7 +2,7 @@ export interface Flight {
   target: number;
   duration: number;
   turns: number;
-  sample: (progress: number) => { position: number; impact: number };
+  sample: (progress: number) => { position: number; axisScale: number };
 }
 
 export type Trajectory = (anchor: number, from: number, travel: number) => Flight;
@@ -25,7 +25,7 @@ export const baseline: Trajectory = (anchor, from, travel) => {
           ? from + Math.sign(anchor - from) * covered
           : reflect(anchor + Math.sign(travel) * (covered - stretch));
 
-      return { position, impact: 0 };
+      return { position, axisScale: 1 };
     },
   };
 };

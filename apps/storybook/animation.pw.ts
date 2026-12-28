@@ -92,6 +92,37 @@ test('FR-002 loss changes only the damped lane and a return emits no change', as
 });
 
 for (const axis of ['horizontal', 'vertical']) {
+  test(`Visual impact stretches along the ${axis} axis and resets to a circle`, async ({
+    page,
+  }) => {
+    const thumb = page.getByRole('slider', { name: 'Visual impact' }).locator('strong');
+    const ratio = () =>
+      thumb.evaluate((element) => {
+        const { width, height } = element.getBoundingClientRect();
+
+        return width / height;
+      });
+    const now = new Date();
+
+    await page.goto(url);
+    await page.getByRole('combobox').selectOption(axis);
+    await page.getByText('Long', { exact: true }).click();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(new Date(now.getTime() + 1000));
+
+    expect(await ratio()).toBeCloseTo(1);
+
+    await page.getByRole('button', { name: 'Launch all' }).click();
+    await page.clock.runFor(215);
+    const aspect = await ratio();
+
+    expect(axis === 'horizontal' ? aspect : 1 / aspect).toBeGreaterThan(1.3);
+
+    await page.getByRole('button', { name: 'Reset all' }).click();
+
+    expect(await ratio()).toBeCloseTo(1);
+  });
+
   test(`Pull prepares all ${axis} tracks before launch`, async ({ page }) => {
     const pull = page.getByLabel(/Pull/);
     const cards = page.locator('trial-slider');

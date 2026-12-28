@@ -32,7 +32,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private locked = false;
     private frame = 0;
     private flight?: Flight;
-    private impact = 0;
+    private axisScale = 1;
     private travel = 0;
     private returned = false;
     private position = 50;
@@ -139,8 +139,10 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       const turns = this.flight?.turns ?? 0;
       const low = turns > 1 || (turns === 1 && this.travel < 0);
       const high = turns > 1 || (turns === 1 && this.travel > 0);
-      const squash = 1 - this.impact * 0.35;
-      const scale = this.vertical ? `${1 / squash},${squash}` : `${squash},${1 / squash}`;
+      const crossScale = 1 / this.axisScale;
+      const scale = this.vertical
+        ? `${crossScale},${this.axisScale}`
+        : `${this.axisScale},${crossScale}`;
 
       return {
         axis: this.orientation,
@@ -330,7 +332,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       cancelAnimationFrame(this.frame);
       this.frame = 0;
       this.flight = undefined;
-      this.impact = 0;
+      this.axisScale = 1;
       this.travel = 0;
       this.position = this.value;
       this.release();
@@ -388,7 +390,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
         const sample = flight.sample(progress);
 
         this.position = sample.position;
-        this.impact = sample.impact;
+        this.axisScale = sample.axisScale;
         this.frame = requestAnimationFrame(tick);
         this.refresh();
       };

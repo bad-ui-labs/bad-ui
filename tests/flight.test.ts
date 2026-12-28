@@ -23,7 +23,23 @@ test('visual compression changes neither the sampled path nor the landing', () =
   expect(samples.map((t) => visual.sample(t).position)).toEqual(
     samples.map((t) => elastic.sample(t).position),
   );
-  expect(samples.some((t) => visual.sample(t).impact > 0.9)).toBe(true);
+  expect(samples.some((t) => visual.sample(t).axisScale < 0.7)).toBe(true);
+  expect(samples.every((t) => elastic.sample(t).axisScale === 1)).toBe(true);
+});
+
+test('visual stretch peaks at the anchor and fades as the thumb slows', () => {
+  const visual = experiment(0, true);
+  const long = visual(50, 5, 45);
+  const tiny = visual(50, 49, 1);
+  const peak = long.sample(0.5).axisScale;
+
+  expect(long.sample(0).axisScale).toBe(1);
+  expect(long.sample(0.25).axisScale).toBeLessThan(peak);
+  expect(peak).toBeGreaterThan(1.15);
+  expect(peak).toBeLessThanOrEqual(1.35);
+  expect(long.sample(0.75).axisScale).toBeLessThan(peak);
+  expect(long.sample(1).axisScale).toBe(1);
+  expect(tiny.sample(0.5).axisScale).toBeLessThan(1.01);
 });
 
 test.each([

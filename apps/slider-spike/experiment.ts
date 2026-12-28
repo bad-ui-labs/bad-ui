@@ -52,6 +52,15 @@ function positionAt(legs: Leg[], time: number, end: number) {
   return end;
 }
 
+// Half the maximum stretch at 0.4 track units per millisecond.
+// Blend into compression at the edge instead of stacking both effects.
+function thumbScale(speedPerMs: number, impact = 0) {
+  const squared = speedPerMs ** 2;
+  const stretch = squared / (squared + 0.4 ** 2);
+
+  return 1 + 0.35 * (stretch * (1 - impact) - impact);
+}
+
 function compression(anchor: number, travel: number, unfolded: number) {
   const edge = Math.round(unfolded / 100) * 100;
   const edgeDistance = (edge - anchor) * Math.sign(travel);
@@ -77,6 +86,7 @@ export function experiment(lossPercent: number, showImpact = false): Trajectory 
     const elapsed = retract + (path?.elapsed ?? speed);
     const freeDuration = 45 * Math.sqrt(stretch + Math.abs(travel));
     const duration = Math.max(80, Math.round((freeDuration * elapsed) / (retract + speed)));
+    const peakSpeed = (2 * speed * elapsed) / duration;
     const turns = path?.turns ?? baseline(anchor, from, travel).turns;
     const end = path?.end ?? reflect(anchor + travel);
 
@@ -87,21 +97,27 @@ export function experiment(lossPercent: number, showImpact = false): Trajectory 
       sample(progress) {
         const time = elapsed * progress;
 
-        if (progress >= 1) return { position: end, impact: 0 };
+        if (progress >= 1) return { position: end, axisScale: 1 };
         if (time < retract) {
-          return { position: from + (anchor - from) * (time / retract) ** 2, impact: 0 };
+          const fraction = time / retract;
+          const position = from + (anchor - from) * fraction ** 2;
+
+          return { position, axisScale: showImpact ? thumbScale(peakSpeed * fraction) : 1 };
         }
         const flightTime = time - retract;
 
         if (path) {
-          return { position: positionAt(path.legs, flightTime, end), impact: 0 };
+          return { position: positionAt(path.legs, flightTime, end), axisScale: 1 };
         }
         const covered = flightTime * (2 * speed - flightTime);
         const unfolded = anchor + Math.sign(travel) * covered;
         const position = reflect(unfolded);
-        const impact = showImpact ? compression(anchor, travel, unfolded) : 0;
+        const speedPerMs = peakSpeed * (1 - flightTime / speed);
+        const axisScale = showImpact
+          ? thumbScale(speedPerMs, compression(anchor, travel, unfolded))
+          : 1;
 
-        return { position, impact };
+        return { position, axisScale };
       },
     };
   };

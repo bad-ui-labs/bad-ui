@@ -84,7 +84,7 @@ function playground() {
   const lanes = [
     lane('Original', 'Linear motion with a 500 ms minimum.'),
     lane('Elastic', 'Accelerate, reflect and slow to a stop.'),
-    lane('Visual impact', 'Same path as Elastic. The thumb compresses at each hit.'),
+    lane('Visual impact', 'Stretch at speed, squash on impact. Same path as Elastic.'),
     lane('Energy loss', 'Each hit consumes part of the remaining travel.'),
   ];
   let pull = 90;
