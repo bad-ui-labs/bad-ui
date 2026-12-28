@@ -61,6 +61,34 @@ The `lintShared` input in [nx.json](nx.json) includes these rules, the flat
 config and the base tsconfig in each lint cache key. When adding a project,
 check that `pnpm exec nx show projects --with-target=lint` includes it.
 
+The shared `default` input includes `nodeRuntime`. Changing `.nvmrc` selects
+projects for affected checks. The output of `node --version` also contributes
+to the cache key. Include `nodeRuntime` when replacing `default` with a custom
+source list for a Node-dependent target.
+
+### Components library
+
+Run the library checks from the repository root.
+
+```sh
+pnpm exec nx run components:build
+pnpm exec nx run components:test
+pnpm exec nx run-many -p components -t lint test:types test build
+pnpm exec nx show projects --affected --files=libs/components/src/slingshot-slider/index.ts
+```
+
+The private [components package](libs/components/package.json) emits browser
+ES modules and declarations in `libs/components/dist/`. List production entries
+in [tsconfig.json](libs/components/tsconfig.json). Keep tests and stories
+outside their import graph. Each compilation clears the package's dedicated
+`dist/` directory first. Nx restores the declared output on a build cache hit.
+
+`components:test` depends on the build. Its local consumer checks the package
+subpath with TypeScript and Node using package self-reference. The first entry
+exports the `SliderConfiguration` type only. The runtime module stays empty
+until [#47](https://github.com/bad-ui-labs/bad-ui/issues/47) adds the element.
+Packed consumer checks belong to [#38](https://github.com/bad-ui-labs/bad-ui/issues/38).
+
 ### Readability
 
 Group initial inputs and dependencies, then the work, then the result.

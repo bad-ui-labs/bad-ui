@@ -1,0 +1,19 @@
+{
+  "name": "@bad-ui-labs/components",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./slingshot-slider": {
+      "types": "./dist/slingshot-slider/index.d.ts",
+      "import": "./dist/slingshot-slider/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node clean.mjs && tsc -p tsconfig.json",
+    "test:types": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tests/tsconfig.json && node --test tests/consumer.ts"
+  }
+}
