@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { experiment } from '../apps/slider-spike/experiment';
-import { baseline } from '../apps/slider-spike/flight';
+import { baseline, type FlightFrame } from '../apps/slider-spike/flight';
 
 test('retains the original timing and uses distance for experimental launches', () => {
   const elastic = experiment(0);
@@ -217,7 +217,7 @@ for (const curve of ['constant', 'exponential'] as const) {
 
     for (const deceleration of [0.25, 0.5, 0.75, 1, 1.25, 1.5]) {
       const flight = experiment(5, 'bounce', { curve, deceleration })(50, 0, 150);
-      const at = (ms: number) => flight.sample(ms / flight.duration);
+      const at = (ms: number): FlightFrame => flight.sample(ms / flight.duration);
       const frames = Array.from(
         { length: 101 },
         (_, index) => at(247 + ((flight.duration - 247) * index) / 100).position,

@@ -74,7 +74,18 @@ export default defineConfig(
     files: ['**/*.{ts,tsx,mts,cts}'],
     extends: [tseslint.configs.recommended],
     plugins: { 'bad-ui': { rules: { 'angular-members': angularMembers } } },
-    rules: { 'bad-ui/angular-members': 'error' },
+    rules: {
+      'bad-ui/angular-members': 'error',
+      '@typescript-eslint/explicit-function-return-type': [
+        'error',
+        {
+          allowDirectConstAssertionInArrowFunctions: true,
+          allowExpressions: true,
+          allowHigherOrderFunctions: false,
+          allowTypedFunctionExpressions: true,
+        },
+      ],
+    },
   },
   {
     files: ['{apps,libs}/**/*.{ts,tsx,mts,cts}'],

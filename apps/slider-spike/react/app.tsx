@@ -5,7 +5,7 @@ import { Slider, useSliderEvents } from './slider';
 
 const initial = 35;
 
-function Direct({ controlled }: { controlled: boolean }) {
+function Direct({ controlled }: { controlled: boolean }): React.JSX.Element {
   const host = useRef<LitSlider>(null);
   const [value, setValue] = useState(initial);
   const [touched, setTouched] = useState(false);
@@ -28,7 +28,7 @@ function Direct({ controlled }: { controlled: boolean }) {
     () => setTouched(true),
   );
 
-  function write(n: number) {
+  function write(n: number): void {
     // React skips equal prop writes, even when reset needs to cancel a launch.
     if (!controlled || host.current!.value === n) host.current!.value = n;
     setValue(n);
@@ -42,9 +42,9 @@ function Direct({ controlled }: { controlled: boolean }) {
         {value} · {touched ? 'touched' : 'untouched'}
       </output>
       <div className="actions">
-        <button onClick={() => write(75)}>Write 75</button>
+        <button onClick={(): void => write(75)}>Write 75</button>
         <button
-          onClick={() => {
+          onClick={(): void => {
             write(initial);
             setTouched(false);
           }}
@@ -56,7 +56,7 @@ function Direct({ controlled }: { controlled: boolean }) {
             <input
               type="checkbox"
               checked={reject}
-              onChange={(event) => setReject(event.target.checked)}
+              onChange={(event): void => setReject(event.target.checked)}
             />
             Reject changes
           </label>
@@ -66,7 +66,7 @@ function Direct({ controlled }: { controlled: boolean }) {
   );
 }
 
-function Form() {
+function Form(): React.JSX.Element {
   const [disabled, setDisabled] = useState(false);
   const [submitted, setSubmitted] = useState('');
   const { control, handleSubmit, setValue, reset } = useForm({
@@ -81,7 +81,7 @@ function Form() {
   });
   const [writeVersion, setWriteVersion] = useState(0);
 
-  function writeScore(score: number) {
+  function writeScore(score: number): void {
     setValue('score', score, { shouldValidate: true });
     setWriteVersion((n) => n + 1);
   }
@@ -95,15 +95,15 @@ function Form() {
       </output>
       {fieldState.error && <p role="alert">{fieldState.error.message}</p>}
       <div className="actions">
-        <button type="button" onClick={() => setDisabled(!disabled)}>
+        <button type="button" onClick={(): void => setDisabled(!disabled)}>
           {disabled ? 'Enable' : 'Disable'}
         </button>
-        <button type="button" onClick={() => writeScore(75)}>
+        <button type="button" onClick={(): void => writeScore(75)}>
           Write 75
         </button>
         <button
           type="button"
-          onClick={() => {
+          onClick={(): void => {
             reset();
             setWriteVersion((n) => n + 1);
             setSubmitted('');
@@ -118,7 +118,7 @@ function Form() {
   );
 }
 
-export function App({ ready }: { ready?: () => void }) {
+export function App({ ready }: { ready?: () => void }): React.JSX.Element {
   useEffect(() => {
     ready?.();
   }, [ready]);

@@ -3,7 +3,7 @@ import { bootstrapApplication, provideClientHydration } from '@angular/platform-
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { App } from './app';
 
-export function render() {
+export function render(): Promise<string> {
   return renderApplication(
     (context) =>
       bootstrapApplication(

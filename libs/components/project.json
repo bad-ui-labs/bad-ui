@@ -29,6 +29,7 @@
       "cache": true,
       "dependsOn": ["build"],
       "inputs": ["componentsSources", "{projectRoot}/tests/**/*"]
-    }
+    },
+    "e2e": { "cache": false, "dependsOn": ["build"] }
   }
 }

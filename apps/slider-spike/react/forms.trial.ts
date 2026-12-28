@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-async function countChanges(host: Locator) {
+async function countChanges(host: Locator): Promise<void> {
   await host.evaluate((el) => {
     el.setAttribute('data-count', '0');
     el.addEventListener('change', () =>
@@ -66,7 +66,9 @@ for (const action of ['Disable', 'Write 75']) {
 test('SSR hosts survive hydration and receive non-default properties', async ({ page }) => {
   const errors: string[] = [];
 
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    errors.push(e.message);
+  });
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });

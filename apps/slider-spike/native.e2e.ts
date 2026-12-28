@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-function entries(page: Page) {
+function entries(page: Page): Promise<{ [k: string]: FormDataEntryValue }> {
   return page
     .locator('form')
     .evaluate((form) => Object.fromEntries(new FormData(form as HTMLFormElement)));

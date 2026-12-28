@@ -46,7 +46,7 @@ Run the full checks from the root.
 
 ```sh
 pnpm format:check
-pnpm exec nx run-many -t lint test:types check:templates test build --output-style=static
+pnpm exec nx run-many -t lint test:types check:templates test build e2e --output-style=static
 git diff --cached --check
 ```
 
@@ -73,7 +73,8 @@ Run the library checks from the repository root.
 ```sh
 pnpm exec nx run components:build
 pnpm exec nx run components:test
-pnpm exec nx run-many -p components -t lint test:types test build
+pnpm exec nx run components:e2e
+pnpm exec nx run-many -p components -t lint test:types test build e2e
 pnpm exec nx show projects --affected --files=libs/components/src/slingshot-slider/index.ts
 ```
 
@@ -83,13 +84,25 @@ in [tsconfig.json](libs/components/tsconfig.json). Keep tests and stories
 outside their import graph. Each compilation clears the package's dedicated
 `dist/` directory first. Nx restores the declared output on a build cache hit.
 
-`components:test` depends on the build. Its local consumer checks the package
-subpath with TypeScript and Node using package self-reference. The first entry
-exports the `SliderConfiguration` type only. The runtime module stays empty
-until [#47](https://github.com/bad-ui-labs/bad-ui/issues/47) adds the element.
+`components:test` builds the package, checks the consumer types and motion
+model in Node, and caches the results. `components:e2e` runs Playwright against
+the built slider in Google Chrome on every invocation. Install Chrome locally
+for this target. To try the library after building,
+run `pnpm --dir libs/components exec vite --host 127.0.0.1 --port 6017 --strictPort`
+and open [the browser fixture](http://127.0.0.1:6017/tests/fixture.html).
+Rebuild after source changes. The fixture imports
+`@bad-ui-labs/components/slingshot-slider` and uses automatic registration.
 Packed consumer checks belong to [#38](https://github.com/bad-ui-labs/bad-ui/issues/38).
 
 ### Readability
+
+Declare return types on TypeScript function declarations, methods, getters
+and standalone arrows, including reusable test helpers. Inline callbacks,
+explicitly typed function expressions and arrows returning a direct
+`as const` assertion can omit the annotation.
+Use `void` for side effects and `Promise<void>`
+for asynchronous work without a result. Name reusable object types.
+TypeScript constructors and setters have no return annotation.
 
 Group initial inputs and dependencies, then the work, then the result.
 ESLint requires a blank line after a group of variable declarations and

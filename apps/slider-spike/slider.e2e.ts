@@ -30,7 +30,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       );
     });
 
-    async function pull(page: Page, p: number, vertical = false) {
+    async function pull(page: Page, p: number, vertical = false): Promise<void> {
       const rail = page.locator(tag).getByRole('slider');
 
       // Leave 14px on each side for the thumb at the extremes.
@@ -233,7 +233,9 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
               new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
             );
           }
-          await new Promise((resolve) => setTimeout(resolve, 350));
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, 350);
+          });
 
           return [s.value, s.previewValue, changes];
         }, action);
@@ -338,7 +340,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         const steps = await host.evaluate((el) => {
           const s = el as Control;
           const rail = s.shadowRoot!.querySelector('[role=slider]')!;
-          const press = (key: string) =>
+          const press = (key: string): boolean =>
             rail.dispatchEvent(
               new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true }),
             );

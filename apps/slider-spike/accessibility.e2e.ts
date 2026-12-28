@@ -29,7 +29,8 @@ for (const renderer of ['Vanilla', 'Lit']) {
     expect(immediate).toEqual({ retained: false, refocused: false });
     await expect(rail).toHaveAttribute('aria-disabled', 'true');
 
-    const hasFocus = () => host.evaluate((el) => el.shadowRoot!.activeElement !== null);
+    const hasFocus = (): Promise<boolean> =>
+      host.evaluate((el) => el.shadowRoot!.activeElement !== null);
 
     expect.soft(await hasFocus(), 'existing focus').toBe(false);
 

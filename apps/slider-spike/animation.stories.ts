@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { html, render } from 'lit';
+import { html, render, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { Braking } from './braking';
 import { experiment } from './experiment';
@@ -16,7 +16,12 @@ export default {
 class TrialSlider extends LitSlider {
   private prepared?: Flight;
 
-  configure(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical') {
+  configure(
+    plan: Trajectory,
+    pull: number,
+    force: number,
+    axis: 'horizontal' | 'vertical',
+  ): Flight {
     this.plan = plan;
     this.orientation = axis;
     this.forceMultiplier = force;
@@ -25,7 +30,7 @@ class TrialSlider extends LitSlider {
     return this.prepared;
   }
 
-  run(pull: number) {
+  run(pull: number): void {
     this.releasePull(pull, this.prepared);
   }
 }
@@ -40,12 +45,19 @@ const presets = [
   { label: 'Multi-bounce', pull: 90, force: 4 },
 ];
 
-function lane(name: string, description: string) {
+interface Lane {
+  card: TemplateResult;
+  prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical'): void;
+  launch(pull: number): void;
+  reset(): void;
+}
+
+function lane(name: string, description: string): Lane {
   const slider = document.createElement('trial-slider') as TrialSlider;
   const status = document.createElement('output');
   const stats = document.createElement('div');
   let commits = 0;
-  const report = () => {
+  const report = (): void => {
     status.textContent = `Value: ${slider.value} · Changes: ${commits}`;
   };
 
@@ -61,19 +73,19 @@ function lane(name: string, description: string) {
       <p>${description}</p>
       ${stats}${slider}${status}
     </section>`,
-    prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical') {
+    prepare(plan: Trajectory, pull: number, force: number, axis: 'horizontal' | 'vertical'): void {
       const flight = slider.configure(plan, pull, force, axis);
 
       commits = 0;
       report();
       stats.textContent = `50 → ${flight.target} · ${Math.round(flight.duration)} ms · Hits: ${flight.turns}`;
     },
-    launch(pull: number) {
+    launch(pull: number): void {
       commits = 0;
       slider.run(pull);
       report();
     },
-    reset() {
+    reset(): void {
       commits = 0;
       slider.reset();
       report();
@@ -81,7 +93,7 @@ function lane(name: string, description: string) {
   };
 }
 
-function playground() {
+function playground(): HTMLElement {
   const root = document.createElement('article');
   const lanes = [
     lane('Original', 'Linear motion with a 500 ms minimum.'),
@@ -104,7 +116,7 @@ function playground() {
     max: number,
     step: number,
     update: (value: number) => void,
-  ) {
+  ): TemplateResult {
     return html`<label
       >${label} <b>${value}</b
       ><input
@@ -120,7 +132,7 @@ function playground() {
     /></label>`;
   }
 
-  function slowFinish() {
+  function slowFinish(): void {
     pull = 100;
     force = 1.5;
     loss = 5;
@@ -130,7 +142,7 @@ function playground() {
     draw();
   }
 
-  function draw() {
+  function draw(): void {
     const braking = { curve, deceleration, scope };
     const plans = [
       baseline,
@@ -166,10 +178,18 @@ function playground() {
           <button @click=${slowFinish}>Slow finish</button>
         </div>
         <div class="settings">
-          ${range('Pull (%)', pull, -100, 100, 1, (value) => (pull = value))}
-          ${range('Force (×)', force, 0.25, 4, 0.25, (value) => (force = value))}
-          ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value) => (loss = value))}
-          ${range('Deceleration (×)', deceleration, 0.25, 1.5, 0.25, (value) => (deceleration = value))}
+          ${range('Pull (%)', pull, -100, 100, 1, (value) => {
+            pull = value;
+          })}
+          ${range('Force (×)', force, 0.25, 4, 0.25, (value) => {
+            force = value;
+          })}
+          ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value) => {
+            loss = value;
+          })}
+          ${range('Deceleration (×)', deceleration, 0.25, 1.5, 0.25, (value) => {
+            deceleration = value;
+          })}
         </div>
         <div class="actions">
           <label

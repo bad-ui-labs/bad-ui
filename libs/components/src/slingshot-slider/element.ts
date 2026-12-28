@@ -1,0 +1,644 @@
+import { LitElement, html, nothing, type TemplateResult } from 'lit';
+import { defaults, makeRange, type Bounds, type SliderConfiguration } from './range.js';
+import { planFlight, type Flight, type MotionSettings } from './motion.js';
+import { styles } from './styles.js';
+
+/** User interaction events emitted across the shadow boundary. */
+export interface SliderEvents {
+  'preview-change': CustomEvent<number | null>;
+  change: CustomEvent<number>;
+  'focus-exit': CustomEvent<number>;
+}
+
+type Axis = 'horizontal' | 'vertical';
+type RangeKey = keyof Bounds;
+interface Drag {
+  rail: HTMLElement;
+  id: number;
+  start: number;
+  length: number;
+}
+
+const numberAttribute =
+  (fallback: number): ((text: string | null) => number) =>
+  (text: string | null): number =>
+    text === null ? fallback : text.trim() ? Number(text) : NaN;
+
+/** A pull-and-release numeric control. Only a changed landing emits change. */
+export class SlingshotSliderElement extends LitElement {
+  static override styles = styles;
+  static override properties = {
+    min: { converter: numberAttribute(0) },
+    max: { converter: numberAttribute(100) },
+    step: { converter: numberAttribute(1) },
+    value: { attribute: false },
+    defaultValue: {
+      attribute: 'value',
+      converter: (text: string | null): number | null =>
+        text === null ? null : numberAttribute(50)(text),
+    },
+    orientation: { type: String },
+    force: { converter: numberAttribute(1) },
+    deceleration: { converter: numberAttribute(1) },
+    energyLoss: { attribute: 'energy-loss', converter: numberAttribute(20) },
+    showPrediction: {
+      attribute: 'show-prediction',
+      converter: (text: string | null): boolean => text !== 'false',
+    },
+    disabled: { type: Boolean },
+    readOnly: { type: Boolean },
+    name: { type: String },
+    ariaLabel: { attribute: 'aria-label' },
+  };
+
+  private range = makeRange(defaults)!;
+  private pending?: Partial<Bounds>;
+  private previousAttributes = new Map<RangeKey, string | null>();
+  private restoring = false;
+  private initialized = false;
+  private pendingFocus?: FocusOptions;
+  private initialBaseline?: number;
+  private baseline = 50;
+  private committed = 50;
+  private written = false;
+  private prediction: number | null = null;
+  private axis: Axis = 'horizontal';
+  private settings: MotionSettings = { force: 1, deceleration: 1, energyLoss: 20 };
+  private blocked = false;
+  private locked = false;
+  private abortDrag = (): void => this.cancel();
+  private drag?: Drag;
+  private flight?: Flight;
+  private pull = 0;
+  private frame = 0;
+  private flying = false;
+  private position = 50;
+  private scale = 1;
+  private returned = false;
+  private revision = 0;
+
+  /** Whether to show and announce predicted landings. */
+  declare showPrediction: boolean;
+  /** Field name for form integration. */
+  declare name: string;
+  declare addEventListener: (<K extends keyof SliderEvents>(
+    type: K,
+    listener: (this: SlingshotSliderElement, event: SliderEvents[K]) => void,
+    options?: boolean | AddEventListenerOptions,
+  ) => void) &
+    HTMLElement['addEventListener'];
+  declare removeEventListener: (<K extends keyof SliderEvents>(
+    type: K,
+    listener: (this: SlingshotSliderElement, event: SliderEvents[K]) => void,
+    options?: boolean | EventListenerOptions,
+  ) => void) &
+    HTMLElement['removeEventListener'];
+
+  /** Lower limit of the active range. */
+  get min(): number {
+    return this.range.min;
+  }
+
+  set min(value: number) {
+    this.stage('min', value);
+  }
+
+  /** Upper limit of the active range. */
+  get max(): number {
+    return this.range.max;
+  }
+
+  set max(value: number) {
+    this.stage('max', value);
+  }
+
+  /** Spacing of reachable values, measured from min. */
+  get step(): number {
+    return this.range.step;
+  }
+
+  set step(value: number) {
+    this.stage('step', value);
+  }
+
+  /** Last accepted value. Even an equal write cancels an active gesture. */
+  get value(): number {
+    return this.committed;
+  }
+
+  set value(next: number) {
+    if (!Number.isFinite(next)) return;
+    this.written = true;
+    this.committed = this.range.snap(next);
+    this.cancel();
+  }
+
+  /** Value restored by reset. */
+  get defaultValue(): number {
+    return this.baseline;
+  }
+
+  set defaultValue(next: number | null) {
+    if (next !== null && !Number.isFinite(next)) return;
+    if (!this.initialized) this.initialBaseline = next ?? undefined;
+    this.baseline = next === null ? this.range.midpoint : this.range.snap(next);
+  }
+
+  /** Tentative landing, or null while idle. */
+  get previewValue(): number | null {
+    return this.prediction;
+  }
+
+  /** Physical track direction. Vertical values increase upwards. */
+  get orientation(): Axis {
+    return this.axis;
+  }
+
+  set orientation(next: Axis) {
+    const axis = next ?? 'horizontal';
+
+    if ((axis === 'horizontal' || axis === 'vertical') && this.axis !== axis) {
+      this.axis = axis;
+      this.cancel();
+    }
+  }
+
+  /** Pull multiplier, from 0.25 to 4. */
+  get force(): number {
+    return this.settings.force;
+  }
+
+  set force(next: number) {
+    this.setMotion('force', next, 0.25, 4);
+  }
+
+  /** Resistance across the full flight, from 0.25 to 1.5. */
+  get deceleration(): number {
+    return this.settings.deceleration;
+  }
+
+  set deceleration(next: number) {
+    this.setMotion('deceleration', next, 0.25, 1.5);
+  }
+
+  /** Whole percentage of remaining travel lost on impact. */
+  get energyLoss(): number {
+    return this.settings.energyLoss;
+  }
+
+  set energyLoss(next: number) {
+    if (Number.isInteger(next)) this.setMotion('energyLoss', next, 0, 100);
+  }
+
+  /** Disable focus and interaction synchronously. */
+  get disabled(): boolean {
+    return this.blocked;
+  }
+
+  set disabled(next: boolean) {
+    this.blocked = next;
+    if (next) this.pendingFocus = undefined;
+    this.syncAvailability();
+    if (next) this.cancel();
+  }
+
+  /** Prevent edits while preserving focus on the slider. */
+  get readOnly(): boolean {
+    return this.locked;
+  }
+
+  set readOnly(next: boolean) {
+    this.locked = next;
+    this.syncAvailability();
+    if (next) this.cancel();
+  }
+
+  private get unavailable(): boolean {
+    return this.disabled || this.readOnly;
+  }
+
+  private get rail(): HTMLElement | null | undefined {
+    return this.shadowRoot?.querySelector<HTMLElement>('[role=slider]');
+  }
+
+  constructor() {
+    super();
+    this.showPrediction = true;
+    this.name = '';
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, next: string | null): void {
+    if (this.restoring) return;
+    if (name === 'min' || name === 'max' || name === 'step') {
+      if (!this.previousAttributes.has(name)) this.previousAttributes.set(name, old);
+    }
+    super.attributeChangedCallback(name, old, next);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (!this.initialized) this.initialize();
+    this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    this.pendingFocus = undefined;
+    this.cancel();
+    super.disconnectedCallback();
+  }
+
+  protected override firstUpdated(): void {
+    const options = this.pendingFocus;
+
+    this.pendingFocus = undefined;
+    if (options && this.isConnected && !this.disabled) this.rail?.focus(options);
+  }
+
+  /** Focus the keyboard surface as soon as it has rendered. */
+  override focus(options: FocusOptions = {}): void {
+    if (this.disabled || !this.isConnected) return;
+    if (this.hasUpdated) {
+      this.rail?.focus(options);
+    } else {
+      this.pendingFocus = options;
+    }
+  }
+
+  /** Restore the baseline without a user change. */
+  reset(): void {
+    this.value = this.defaultValue;
+  }
+
+  /** Apply a complete range/value transaction or reject it without side effects. */
+  configure(update: SliderConfiguration): boolean {
+    const fields = { ...this.pending, ...update };
+    const { min = this.min, max = this.max, step = this.step } = fields;
+    const next = makeRange({ min, max, step });
+
+    this.pending = undefined;
+    if (!next || !Object.values(fields).every(Number.isFinite)) {
+      this.restoreRangeAttributes();
+
+      return false;
+    }
+    const changed = min !== this.min || max !== this.max || step !== this.step;
+    const value = update.value ?? this.value;
+    const baseline = update.defaultValue ?? this.defaultValue;
+
+    this.previousAttributes.clear();
+    this.range = next;
+    this.committed = next.snap(value);
+    this.baseline = next.snap(baseline);
+    if (update.value !== undefined) this.written = true;
+    if (update.defaultValue !== undefined) this.initialBaseline = update.defaultValue;
+    if (changed || update.value !== undefined) this.cancel();
+    this.requestUpdate();
+
+    return true;
+  }
+
+  private initialize(): void {
+    if (this.pending) this.configure({});
+    this.initialized = true;
+    this.baseline = this.range.snap(this.initialBaseline ?? this.range.midpoint);
+    if (!this.written) this.committed = this.baseline;
+    this.position = this.range.position(this.value);
+  }
+
+  private stage(key: RangeKey, value: number): void {
+    if (!this.pending) {
+      const batch: Partial<Bounds> = {};
+
+      this.pending = batch;
+      queueMicrotask(() => {
+        if (this.pending !== batch) return;
+        if (this.initialized) {
+          this.configure({});
+        } else {
+          this.initialize();
+        }
+      });
+    }
+    this.pending[key] = value;
+  }
+
+  private restoreRangeAttributes(): void {
+    this.restoring = true;
+    for (const [key, old] of this.previousAttributes) {
+      if (old === null) {
+        this.removeAttribute(key);
+      } else {
+        this.setAttribute(key, old);
+      }
+    }
+    this.previousAttributes.clear();
+    this.restoring = false;
+  }
+
+  private setMotion(key: keyof MotionSettings, value: number, min: number, max: number): void {
+    if (!Number.isFinite(value) || value < min || value > max || this.settings[key] === value) {
+      return;
+    }
+    this.settings[key] = value;
+    this.cancel();
+  }
+
+  private syncAvailability(): void {
+    const rail = this.rail;
+
+    if (!rail) return;
+    if (this.disabled) {
+      rail.removeAttribute('tabindex');
+      const active = this.shadowRoot?.activeElement;
+
+      if (active instanceof HTMLElement) active.blur();
+    } else {
+      rail.tabIndex = 0;
+    }
+    this.shadowRoot?.querySelectorAll('button').forEach((button) => {
+      button.disabled = this.unavailable;
+    });
+  }
+
+  private notify<K extends keyof SliderEvents>(name: K, detail: SliderEvents[K]['detail']): void {
+    if (this.isConnected) {
+      this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+    }
+  }
+
+  private predict(next: number | null): void {
+    const changed = next !== this.prediction;
+
+    this.prediction = next;
+    this.requestUpdate();
+    if (changed) this.notify('preview-change', next);
+  }
+
+  private aim(pull: number, exact?: number): void {
+    const anchor = this.range.position(this.value);
+    const destination = exact === undefined ? undefined : this.range.position(exact);
+    const plan = planFlight(anchor, pull, this.settings, destination);
+
+    this.stopFrame();
+    this.flight = plan;
+    this.returned = false;
+    this.pull = pull;
+    this.position = plan.from;
+    this.predict(exact ?? this.range.landing(plan.end));
+  }
+
+  private stopFrame(): void {
+    this.revision++;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.scale = 1;
+  }
+
+  private cancel(): void {
+    this.stopFrame();
+    this.release();
+    this.flight = undefined;
+    this.flying = false;
+    this.pull = 0;
+    this.returned = false;
+    this.position = this.range.position(this.value);
+    this.predict(null);
+  }
+
+  private launch(): void {
+    const plan = this.flight;
+    const target = this.prediction;
+
+    if (!plan || target === null || this.flying || this.unavailable) return;
+    if (!plan.duration || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.land(target);
+
+      return;
+    }
+    const start = performance.now();
+    const tick = (now: number): void => {
+      const elapsed = Math.max(0, now - start);
+
+      if (elapsed >= plan.duration) {
+        this.land(target, plan, start);
+
+        return;
+      }
+      const frame = plan.sample(elapsed);
+
+      this.position = frame.position;
+      this.scale = frame.scale;
+      this.frame = requestAnimationFrame(tick);
+      this.requestUpdate();
+    };
+
+    this.flying = true;
+    tick(start);
+  }
+
+  private land(target: number, plan?: Flight, start = 0): void {
+    const changed = target !== this.value;
+    const returned = !changed && this.pull !== 0;
+
+    this.committed = target;
+    this.flying = false;
+    this.flight = undefined;
+    this.pull = 0;
+    this.position = this.range.position(target);
+    this.returned = returned;
+    this.stopFrame();
+    const revision = this.revision;
+
+    this.predict(null);
+    // A preview-clear listener can synchronously replace the value or gesture.
+    if (changed && this.value === target) this.notify('change', target);
+    if (plan && revision === this.revision && this.isConnected) this.recover(plan, start);
+  }
+
+  private recover(plan: Flight, start: number): void {
+    const tick = (now: number): void => {
+      this.scale = plan.sample(Math.max(plan.duration, now - start)).scale;
+      this.frame = this.scale < 1 ? requestAnimationFrame(tick) : 0;
+      this.requestUpdate();
+    };
+
+    tick(performance.now());
+  }
+
+  private coordinate(event: PointerEvent): number {
+    return this.axis === 'vertical' ? event.clientY : -event.clientX;
+  }
+
+  private begin(event: PointerEvent): void {
+    if (this.unavailable || this.drag || !event.isPrimary || event.button !== 0) return;
+    const rail = event.currentTarget as HTMLElement;
+    const rect = rail.getBoundingClientRect();
+    const length = this.axis === 'vertical' ? rect.height : rect.width;
+
+    if (!length) return;
+    event.preventDefault();
+    this.cancel();
+    rail.focus();
+    if (this.unavailable || !this.isConnected) return;
+    rail.setPointerCapture(event.pointerId);
+    this.drag = { rail, id: event.pointerId, start: this.coordinate(event), length };
+    window.addEventListener('blur', this.abortDrag);
+  }
+
+  private move(event: PointerEvent): void {
+    const drag = this.drag;
+
+    if (drag?.id !== event.pointerId) return;
+    this.aim((100 * (this.coordinate(event) - drag.start)) / drag.length);
+  }
+
+  private finish(event: PointerEvent): void {
+    if (this.drag?.id !== event.pointerId) return;
+    this.move(event);
+    if (!this.drag) return;
+    this.release();
+    this.launch();
+  }
+
+  private lost(event: PointerEvent): void {
+    if (this.drag?.id === event.pointerId) this.cancel();
+  }
+
+  private release(): void {
+    const drag = this.drag;
+
+    if (!drag) return;
+    this.drag = undefined;
+    window.removeEventListener('blur', this.abortDrag);
+    if (drag.rail.hasPointerCapture(drag.id)) drag.rail.releasePointerCapture(drag.id);
+  }
+
+  private action(key: string, precise: boolean): void {
+    if (this.unavailable || this.drag || this.flying) return;
+    if (key === 'Enter' || key === ' ') {
+      this.launch();
+
+      return;
+    }
+    const direction = key === 'ArrowRight' || key === 'ArrowUp' ? 1 : -1;
+
+    if (!precise && key.startsWith('Arrow')) {
+      this.aim(this.pull - direction);
+
+      return;
+    }
+    const index = this.range.indexOf(this.prediction ?? this.value);
+    const target =
+      key === 'Home' ? this.min : key === 'End' ? this.max : this.range.at(index + direction);
+    const distance = this.range.position(target) - this.range.position(this.value);
+
+    this.aim(distance / this.force, target);
+  }
+
+  private keydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.cancel();
+
+      return;
+    }
+    if (event.target !== this.rail) return;
+    if (
+      !['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'Home', 'End', 'Enter', ' '].includes(
+        event.key,
+      )
+    ) {
+      return;
+    }
+    event.preventDefault();
+    this.action(event.key, event.shiftKey);
+  }
+
+  private leave(event: FocusEvent): void {
+    if (this.shadowRoot?.contains(event.relatedTarget as Node | null) || this.disabled) return;
+    if (!this.flying && this.flight) this.cancel();
+    this.notify('focus-exit', this.value);
+  }
+
+  private get geometry(): string {
+    const anchor = this.range.position(this.value);
+    const target =
+      this.showPrediction && this.prediction !== null
+        ? this.range.position(this.prediction)
+        : anchor;
+    const scale =
+      this.axis === 'vertical' ? [1 / this.scale, this.scale] : [this.scale, 1 / this.scale];
+
+    return `--anchor:${anchor}%;--pos:${this.position}%;--target:${target}%;--scale:${scale.join(' ')};--from:${Math.min(anchor, this.position)}%;--length:${Math.abs(anchor - this.position)}%`;
+  }
+
+  private get hint(): string {
+    if (this.returned) return `Back at ${this.value}`;
+    if (!this.showPrediction || this.prediction === null) return '';
+    const turns = this.flight?.turns ?? 0;
+    const high = (this.flight?.travel ?? 0) > 0;
+    const vertical = this.axis === 'vertical';
+    const upper = `${this.max} ${vertical ? '↓' : '←'}`;
+    const lower = `${this.min} ${vertical ? '↑' : '→'}`;
+    const edges = high ? [upper, lower] : [lower, upper];
+    const reflection = turns ? ` · ${edges.slice(0, turns).join(' ')} · Hits: ${turns}` : '';
+
+    return `Preview: ${this.prediction}${reflection}`;
+  }
+
+  protected override render(): TemplateResult {
+    return html`<section @keydown=${this.keydown} @focusout=${this.leave}>
+      <header><span>${this.value}</span><output>${this.hint}</output></header>
+      <span hidden id="instructions"
+        >Arrows pull. Shift plus arrows adjusts the landing. Enter or Space launches. Escape
+        cancels.</span
+      >
+      <div
+        role="slider"
+        tabindex=${this.disabled ? nothing : 0}
+        aria-label=${this.ariaLabel || 'Slingshot Slider'}
+        aria-describedby="instructions"
+        aria-valuenow=${this.value}
+        aria-valuemin=${this.min}
+        aria-valuemax=${this.max}
+        aria-disabled=${this.disabled}
+        aria-readonly=${this.readOnly}
+        aria-orientation=${this.axis}
+        style=${this.geometry}
+        @pointerdown=${this.begin}
+        @pointermove=${this.move}
+        @pointerup=${this.finish}
+        @pointercancel=${this.lost}
+        @lostpointercapture=${this.lost}
+      >
+        <i class="track"></i><i class="band"></i><b></b>
+        <em ?hidden=${!this.showPrediction || this.prediction === null}></em><strong></strong>
+      </div>
+      <footer>
+        <button
+          type="button"
+          aria-label="Decrease"
+          ?disabled=${this.unavailable}
+          @click=${() => this.action('ArrowLeft', true)}
+        >
+          −
+        </button>
+        <button
+          type="button"
+          class="launch"
+          ?disabled=${this.unavailable}
+          @click=${() => this.action('Enter', true)}
+        >
+          Launch
+        </button>
+        <button
+          type="button"
+          aria-label="Increase"
+          ?disabled=${this.unavailable}
+          @click=${() => this.action('ArrowRight', true)}
+        >
+          +
+        </button>
+      </footer>
+    </section>`;
+  }
+}

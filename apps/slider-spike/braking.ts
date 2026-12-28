@@ -4,6 +4,12 @@ export interface Braking {
   deceleration: number;
 }
 
+interface BrakingClock {
+  duration: number;
+  timeAt(originalTime: number): number;
+  sample(ms: number): { originalTime: number; rate: number };
+}
+
 const decay = 2;
 const normalization = 1 - Math.exp(-decay);
 
@@ -12,7 +18,7 @@ export function brakingClock(
   originalMs: number,
   intervalMs: number,
   { curve, deceleration }: Braking,
-) {
+): BrakingClock {
   const startMs = originalMs - intervalMs;
   const exponential = curve === 'exponential';
   const factor = exponential ? decay / normalization : 1;
@@ -21,7 +27,7 @@ export function brakingClock(
   return {
     duration,
     // Invert sample() so compression and recovery follow the actual impacts.
-    timeAt(originalTime: number) {
+    timeAt(originalTime: number): number {
       if (originalTime >= originalMs) return duration;
       if (originalTime <= startMs) return originalTime;
       const progress = (originalTime - startMs) / intervalMs;
@@ -30,7 +36,7 @@ export function brakingClock(
 
       return startMs + fraction * (duration - startMs);
     },
-    sample(ms: number) {
+    sample(ms: number): { originalTime: number; rate: number } {
       if (ms <= startMs || !intervalMs || (!exponential && deceleration === 1)) {
         return { originalTime: ms, rate: 1 };
       }

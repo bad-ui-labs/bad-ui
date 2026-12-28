@@ -29,7 +29,7 @@ export class SignalSlider implements FormValueControl<number> {
   readonly touch = output<void>();
   private readonly slider = viewChild.required<ElementRef<LitSlider>>('slider');
 
-  reset() {
+  reset(): void {
     // Cancel pending motion even when Angular skips a same-value property binding.
     this.slider().nativeElement.value = this.value();
   }

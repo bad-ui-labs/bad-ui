@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [
     {
       name: 'react-form-trial',
-      configureServer(server) {
+      configureServer(server): void {
         server.middlewares.use(async (req, res, next) => {
           if (req.url?.split('?')[0] !== '/') return next();
           try {

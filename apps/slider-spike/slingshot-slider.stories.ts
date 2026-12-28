@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>;
 function example(
   description: string,
   options: { disabled?: boolean; min?: number; start?: number; interrupt?: boolean } = {},
-) {
+): HTMLElement {
   const card = document.createElement('article');
   const slider = document.createElement('lit-slider');
 
@@ -24,7 +24,7 @@ function example(
   slider.disabled = options.disabled ?? false;
   const status = document.createElement('output');
   let changes = 0;
-  const report = (event: string) => {
+  const report = (event: string): void => {
     status.textContent = `Value: ${slider.value} · Preview: ${slider.previewValue ?? '—'} · Changes: ${changes} · Last: ${event}`;
   };
 
@@ -34,11 +34,11 @@ function example(
   });
   slider.addEventListener('preview-change', () => report('preview-change'));
   slider.addEventListener('focus-exit', () => report('focus-exit'));
-  const reset = () => {
+  const reset = (): void => {
     slider.reset();
     report('reset');
   };
-  const interrupt = () => {
+  const interrupt = (): void => {
     slider.value = 25;
     report('host write');
   };
@@ -63,27 +63,28 @@ function example(
 }
 
 export const Default: Story = {
-  render: () =>
+  render: (): HTMLElement =>
     example(
       'Pull and release, or aim with the arrow keys and press Enter. Only landing changes the value.',
     ),
 };
 
 export const Disabled: Story = {
-  render: () => example('The slider ignores input while disabled.', { disabled: true }),
+  render: (): HTMLElement =>
+    example('The slider ignores input while disabled.', { disabled: true }),
 };
 
 export const Invalid: Story = {
-  render: () => example('Land at 60 or higher to clear the error.', { min: 60 }),
+  render: (): HTMLElement => example('Land at 60 or higher to clear the error.', { min: 60 }),
 };
 
 export const Reset: Story = {
-  render: () =>
+  render: (): HTMLElement =>
     example('Reset restores 50 without a change event, even during flight.', { start: 75 }),
 };
 
 export const Interrupted: Story = {
-  render: () =>
+  render: (): HTMLElement =>
     example(
       'Press End on the slider, then Enter. Click Write 25 before landing to cancel the flight.',
       { interrupt: true },

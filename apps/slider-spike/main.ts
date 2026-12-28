@@ -9,7 +9,7 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
   let value = 50;
   let changes = 0;
   let touched = false;
-  const show = () => {
+  const show = (): void => {
     status.textContent = `Host: ${value} · ${value >= Number(control.dataset.min) ? 'valid' : 'invalid'} · ${changes} commits · ${touched ? 'touched' : 'untouched'}`;
   };
 
@@ -22,7 +22,7 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
     touched = true;
     show();
   });
-  const configure = () => {
+  const configure = (): void => {
     control.forceMultiplier = Number(form.querySelector<HTMLSelectElement>('#force')!.value);
     control.orientation =
       form.querySelector<HTMLSelectElement>('#axis')!.value === 'vertical'

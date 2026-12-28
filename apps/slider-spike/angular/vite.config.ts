@@ -9,7 +9,7 @@ export default defineConfig({
     {
       name: 'angular-signal-metadata',
       enforce: 'pre',
-      transform(_, id) {
+      transform(_, id): string | undefined {
         if (!id.endsWith('/angular/signal-slider.ts')) return;
         // Vite's TypeScript transform alone does not emit model/input/output metadata.
         const program = ts.createProgram([id], {
@@ -36,7 +36,7 @@ export default defineConfig({
     },
     {
       name: 'angular-form-trial',
-      configureServer(server) {
+      configureServer(server): void {
         server.middlewares.use(async (req, res, next) => {
           if (req.url?.split('?')[0] !== '/') return next();
           try {

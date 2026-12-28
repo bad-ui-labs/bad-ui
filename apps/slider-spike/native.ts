@@ -13,11 +13,11 @@ class NativeSlider extends VanillaSlider {
   private readonly internals = this.attachInternals();
   private readonly rail = this.shadowRoot!.querySelector<HTMLElement>('[role=slider]')!;
 
-  protected override onValueCommitted() {
+  protected override onValueCommitted(): void {
     this.sync();
   }
 
-  override get disabled() {
+  override get disabled(): boolean {
     return super.disabled;
   }
 
@@ -25,34 +25,34 @@ class NativeSlider extends VanillaSlider {
     this.toggleAttribute('disabled', value);
   }
 
-  override connectedCallback() {
+  override connectedCallback(): void {
     super.connectedCallback();
     this.sync();
   }
 
-  attributeChangedCallback() {
+  attributeChangedCallback(): void {
     this.refresh();
     this.sync();
   }
 
-  formDisabledCallback(disabled: boolean) {
+  formDisabledCallback(disabled: boolean): void {
     super.disabled = disabled;
     this.sync();
   }
 
-  formResetCallback() {
+  formResetCallback(): void {
     this.reset();
   }
 
-  override focus(options?: FocusOptions) {
+  override focus(options?: FocusOptions): void {
     if (!this.disabled) this.rail.focus(options);
   }
 
-  protected override get minimum() {
+  protected override get minimum(): number {
     return Number(this.getAttribute('min'));
   }
 
-  private sync() {
+  private sync(): void {
     const min = this.minimum;
     const invalid = this.value < min;
 
@@ -82,24 +82,24 @@ class NativeConfirm extends HTMLElement {
     this.box.addEventListener('change', () => this.sync());
   }
 
-  connectedCallback() {
+  connectedCallback(): void {
     this.sync();
   }
 
-  attributeChangedCallback() {
+  attributeChangedCallback(): void {
     this.sync();
   }
 
-  formDisabledCallback(disabled: boolean) {
+  formDisabledCallback(disabled: boolean): void {
     this.box.disabled = disabled;
   }
 
-  formResetCallback() {
+  formResetCallback(): void {
     this.box.checked = false;
     this.sync();
   }
 
-  private sync() {
+  private sync(): void {
     this.box.required = this.hasAttribute('required');
     const missing = this.box.required && !this.box.checked;
 
@@ -121,7 +121,7 @@ const state = document.querySelector<HTMLOutputElement>('#state')!;
 const lock = document.querySelector<HTMLInputElement>('#lock')!;
 let touched = false;
 
-function show() {
+function show(): void {
   const validity = slider.disabled ? 'disabled' : slider.matches(':invalid') ? 'invalid' : 'valid';
 
   state.value = `${slider.value} · ${validity} · ${touched ? 'touched' : 'untouched'}`;

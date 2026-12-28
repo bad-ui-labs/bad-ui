@@ -5,16 +5,16 @@ export function useSliderEvents(
   host: React.RefObject<LitSlider | null>,
   onChange: (value: number) => void,
   onBlur: () => void,
-) {
+): void {
   useLayoutEffect(() => {
     const element = host.current!;
-    const commit = (event: CustomEvent<number>) => onChange(event.detail);
-    const touch = () => onBlur();
+    const commit = (event: CustomEvent<number>): void => onChange(event.detail);
+    const touch = (): void => onBlur();
 
     element.addEventListener('change', commit);
     element.addEventListener('focus-exit', touch);
 
-    return () => {
+    return (): void => {
       element.removeEventListener('change', commit);
       element.removeEventListener('focus-exit', touch);
     };
@@ -30,13 +30,20 @@ interface Props {
   ref?: Ref<{ focus(): void }>;
 }
 
-export function Slider({ value, disabled, onChange, onBlur, ref, writeVersion }: Props) {
+export function Slider({
+  value,
+  disabled,
+  onChange,
+  onBlur,
+  ref,
+  writeVersion,
+}: Props): React.JSX.Element {
   const host = useRef<LitSlider>(null);
 
   useImperativeHandle(
     ref,
     () => ({
-      focus() {
+      focus(): void {
         host.current?.shadowRoot?.querySelector<HTMLElement>('[role=slider]')?.focus();
       },
     }),

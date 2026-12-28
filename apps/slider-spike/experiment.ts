@@ -1,5 +1,5 @@
 import { brakingClock, type Braking } from './braking';
-import { baseline, reflect, type Trajectory } from './flight';
+import { baseline, reflect, type Flight, type FlightFrame, type Trajectory } from './flight';
 
 interface Leg {
   start: number;
@@ -11,7 +11,11 @@ interface Leg {
 // In normalized time a stopping distance D corresponds to speed sqrt(D).
 // A leg covers t * (2 * speed - t). At each edge we retain a fraction
 // of the unused stopping distance (kinetic energy under constant braking).
-function dampedPath(anchor: number, travel: number, retention: number) {
+function dampedPath(
+  anchor: number,
+  travel: number,
+  retention: number,
+): { legs: Leg[]; turns: number; end: number; elapsed: number } {
   const legs: Leg[] = [];
   let start = anchor;
   let direction = Math.sign(travel);
@@ -38,7 +42,7 @@ function dampedPath(anchor: number, travel: number, retention: number) {
   return { legs, turns, end: start, elapsed };
 }
 
-function positionAt(legs: Leg[], time: number, end: number) {
+function positionAt(legs: Leg[], time: number, end: number): number {
   let previous = 0;
 
   for (const leg of legs) {
@@ -55,14 +59,14 @@ function positionAt(legs: Leg[], time: number, end: number) {
 
 // Half the maximum stretch at 0.4 track units per millisecond.
 // Blend into compression at the edge instead of stacking both effects.
-function thumbScale(speedPerMs: number, impact = 0) {
+function thumbScale(speedPerMs: number, impact = 0): number {
   const squared = speedPerMs ** 2;
   const stretch = squared / (squared + 0.4 ** 2);
 
   return 1 + 0.35 * (stretch * (1 - impact) - impact);
 }
 
-function compression(anchor: number, travel: number, unfolded: number) {
+function compression(anchor: number, travel: number, unfolded: number): number {
   const edge = Math.round(unfolded / 100) * 100;
   const edgeDistance = (edge - anchor) * Math.sign(travel);
   const outward = travel > 0 ? anchor === 100 : anchor === 0;
@@ -75,7 +79,7 @@ function compression(anchor: number, travel: number, unfolded: number) {
 const recoveryMs = 180;
 
 // Recover in wall-clock time even when little or no travel remains after impact.
-function recover(msAfterHit: number) {
+function recover(msAfterHit: number): number {
   const progress = Math.min(1, Math.max(0, msAfterHit / recoveryMs));
 
   return 1 - 0.35 * (1 - progress) ** 2;
@@ -97,7 +101,7 @@ export function experiment(
     throw new RangeError('Deceleration must be between 0.25 and 1.5');
   }
 
-  return (anchor, from, launch, precise) => {
+  return (anchor, from, launch, precise): Flight => {
     const resistance = scope === 'distance' && !precise ? deceleration : 1;
     const travel = launch / resistance;
 
@@ -152,7 +156,7 @@ export function experiment(
     // Lossless motion unfolds into a straight path. Invert its distance
     // equation for the latest crossed edge without allocating a leg per hit.
     const firstEdge = travel > 0 ? 100 - anchor : anchor;
-    const losslessHit = (covered: number) => {
+    const losslessHit = (covered: number): number | undefined => {
       if (effect !== 'bounce' || !turns || covered < firstEdge) return undefined;
       const index = Math.min(turns - 1, Math.floor((covered - firstEdge) / 100));
       const remaining = Math.abs(travel) - (firstEdge + index * 100);
@@ -163,7 +167,7 @@ export function experiment(
     const lastHit = path ? impacts[0] : losslessHit(Math.abs(travel));
     const recoveryScale =
       lastHit !== undefined && duration - lastHit < recoveryMs
-        ? (ms: number) => recover(duration - lastHit + ms)
+        ? (ms: number): number => recover(duration - lastHit + ms)
         : undefined;
 
     return {
@@ -171,7 +175,7 @@ export function experiment(
       turns,
       recoveryScale,
       target: Math.round(end),
-      sample(progress) {
+      sample(progress): FlightFrame {
         const ms = progress * duration;
         const { originalTime, rate } = clock.sample(ms);
         const time = elapsed * (originalTime / originalMs);

@@ -1,7 +1,7 @@
 import { expectTypeOf } from 'vitest';
 
 // Compile-only checks. This module is never imported by either page.
-export function checkSliderTypes() {
+export function checkSliderTypes(): void {
   for (const tag of ['lit-slider', 'vanilla-slider'] as const) {
     const slider = document.createElement(tag);
 

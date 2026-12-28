@@ -32,7 +32,9 @@ test('a rebuild drops obsolete modules and declarations', async (context) => {
   const cwd = join(root, 'libs', 'components');
   const source = join(cwd, 'src', 'slingshot-slider');
   const dist = join(cwd, 'dist');
-  const build = () => execFileSync(execPath, ['--run', 'build'], { cwd });
+  const build = (): void => {
+    execFileSync(execPath, ['--run', 'build'], { cwd });
+  };
 
   context.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(source, { recursive: true });

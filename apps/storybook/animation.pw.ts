@@ -229,7 +229,7 @@ for (const axis of ['horizontal', 'vertical']) {
     const rail = page.getByRole('slider', { name: 'Energy loss' });
     const status = page.locator('trial-slider + output').last();
     const now = new Date();
-    const ratio = () =>
+    const ratio = (): Promise<number> =>
       rail.locator('strong').evaluate((thumb, vertical) => {
         const { width, height } = thumb.getBoundingClientRect();
 
@@ -265,7 +265,7 @@ for (const axis of ['horizontal', 'vertical']) {
     page,
   }) => {
     const thumb = page.getByRole('slider', { name: 'Visual impact' }).locator('strong');
-    const ratio = () =>
+    const ratio = (): Promise<number> =>
       thumb.evaluate((element) => {
         const { width, height } = element.getBoundingClientRect();
 
@@ -319,7 +319,7 @@ for (const axis of ['horizontal', 'vertical']) {
       const geometry = await rail.evaluate((track, vertical) => {
         const box = track.getBoundingClientRect();
         const band = track.querySelector('i')!.getBoundingClientRect();
-        const center = (selector: string) => {
+        const center = (selector: string): number => {
           const item = track.querySelector(selector)!.getBoundingClientRect();
 
           return vertical
