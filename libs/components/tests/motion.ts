@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { planFlight } from '../dist/slingshot-slider/motion.js';
 import { makeRange } from '../dist/slingshot-slider/range.js';
 
-test('FR-001 decimal steps and midpoint ties are exact', (): void => {
+test('FR-001 decimal steps and midpoint ties are exact', () => {
   const range = makeRange({ min: -0.5, max: 0.5, step: 0.1 })!;
 
   assert.equal(range.snap(-0.25), -0.2);
@@ -17,7 +17,7 @@ test('FR-001 decimal steps and midpoint ties are exact', (): void => {
   assert.equal(makeRange({ min: 0, max: 1e-6, step: 1e-7 })?.at(3), 3e-7);
 });
 
-test('FR-001 precise aiming reaches every step at both settings limits', (): void => {
+test('FR-001 precise aiming reaches every step at both settings limits', () => {
   for (const step of [1, 0.1]) {
     const range = makeRange({ min: 0, max: 100, step })!;
 
@@ -58,7 +58,7 @@ const cases = [
 ];
 
 for (const [anchor, pull, force, deceleration, energyLoss, hits, landing] of cases) {
-  test(`FR-002 from ${anchor} pull ${pull} at ×${force} with ${energyLoss}% loss`, (): void => {
+  test(`FR-002 from ${anchor} pull ${pull} at ×${force} with ${energyLoss}% loss`, () => {
     const plan = planFlight(anchor, pull, { force, deceleration, energyLoss });
     const before = plan.sample(plan.duration / 2);
 
@@ -78,7 +78,7 @@ for (const [anchor, pull, force, deceleration, energyLoss, hits, landing] of cas
   });
 }
 
-test('a full-loss impact recovers after landing while an exact stop stays round', (): void => {
+test('a full-loss impact recovers after landing while an exact stop stays round', () => {
   const settings = { force: 1, deceleration: 1, energyLoss: 100 };
   const hit = planFlight(50, 80, settings);
   const stop = planFlight(50, 50, settings);

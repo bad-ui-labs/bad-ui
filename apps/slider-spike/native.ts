@@ -79,7 +79,7 @@ class NativeConfirm extends HTMLElement {
 
     label.append(this.box, ' Confirm submission');
     this.attachShadow({ mode: 'open', delegatesFocus: true }).append(label);
-    this.box.addEventListener('change', (): void => this.sync());
+    this.box.addEventListener('change', () => this.sync());
   }
 
   connectedCallback(): void {
@@ -128,20 +128,20 @@ function show(): void {
 }
 
 slider.addEventListener('change', show);
-slider.addEventListener('focus-exit', (): void => {
+slider.addEventListener('focus-exit', () => {
   touched = true;
   show();
 });
-form.addEventListener('reset', (): void => {
+form.addEventListener('reset', () => {
   touched = false;
   // The browser resets the output and calls formResetCallback after the reset event.
   requestAnimationFrame(show);
 });
-document.querySelector('#write')!.addEventListener('click', (): void => {
+document.querySelector('#write')!.addEventListener('click', () => {
   slider.value = 75;
   show();
 });
-lock.addEventListener('change', (): void => {
+lock.addEventListener('change', () => {
   form.querySelector('fieldset')!.disabled = lock.checked;
   show();
 });

@@ -134,7 +134,7 @@ class SliderMixin<T extends ElementConstructor> {
         } else {
           rail.tabIndex = 0;
         }
-        root.querySelectorAll('button').forEach((button): void => {
+        root.querySelectorAll('button').forEach((button) => {
           button.disabled = this.disabled || this.readOnly;
         });
         if (this.disabled && active instanceof HTMLElement) active.blur();
@@ -205,7 +205,7 @@ class SliderMixin<T extends ElementConstructor> {
 
         root.addEventListener(
           'pointerdown',
-          (e): void => {
+          (e) => {
             if (!(e instanceof PointerEvent)) return;
             const rail = (e.target as Element).closest<HTMLElement>('[role=slider]');
 
@@ -240,12 +240,12 @@ class SliderMixin<T extends ElementConstructor> {
             window.addEventListener('pointerup', finish, tracking);
             window.addEventListener(
               'pointercancel',
-              (event): void => {
+              (event) => {
                 if (event.pointerId === this.drag?.id) this.cancel();
               },
               tracking,
             );
-            window.addEventListener('blur', (): void => this.cancel(), {
+            window.addEventListener('blur', () => this.cancel(), {
               signal: this.tracking.signal,
             });
           },
@@ -270,7 +270,7 @@ class SliderMixin<T extends ElementConstructor> {
 
         root.addEventListener(
           'keydown',
-          (e): void => {
+          (e) => {
             if (!(e instanceof KeyboardEvent)) return;
             if (e.key === 'Escape') {
               this.cancel();
@@ -298,7 +298,7 @@ class SliderMixin<T extends ElementConstructor> {
         );
         root.addEventListener(
           'click',
-          (e): void => {
+          (e) => {
             const key = (e.target as HTMLElement).dataset.key;
 
             if (key) this.action(key, true);
@@ -307,7 +307,7 @@ class SliderMixin<T extends ElementConstructor> {
         );
         root.addEventListener(
           'focusout',
-          (e): void => {
+          (e) => {
             if (!(e instanceof FocusEvent)) return;
             if (root.contains(e.relatedTarget as Node | null) || this.disabled) return;
             if (!this.frame) this.cancel();

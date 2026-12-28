@@ -109,7 +109,7 @@ export class App {
   }
 
   toggle(): void {
-    this.locked.update((v): boolean => !v);
+    this.locked.update((v) => !v);
     if (this.locked()) {
       this.reactive.disable();
     } else {
@@ -127,7 +127,7 @@ export class App {
   }
 
   private createField(amount: typeof this.amount): FieldTree<number> {
-    return form(amount, (path): void => {
+    return form(amount, (path) => {
       min(path, 60);
       disabled(path, { when: (): boolean => this.locked() });
       readOnlyRule(path, { when: (): boolean => this.viewOnly() });

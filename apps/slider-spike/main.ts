@@ -13,12 +13,12 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
     status.textContent = `Host: ${value} · ${value >= Number(control.dataset.min) ? 'valid' : 'invalid'} · ${changes} commits · ${touched ? 'touched' : 'untouched'}`;
   };
 
-  control.addEventListener('change', (): void => {
+  control.addEventListener('change', () => {
     value = control.value;
     changes++;
     show();
   });
-  control.addEventListener('focus-exit', (): void => {
+  control.addEventListener('focus-exit', () => {
     touched = true;
     show();
   });
@@ -32,7 +32,7 @@ for (const control of document.querySelectorAll<Control>('vanilla-slider,lit-sli
   };
 
   form.addEventListener('change', configure);
-  form.addEventListener('reset', (): void => {
+  form.addEventListener('reset', () => {
     // The reset event fires before the browser restores the form fields.
     control.forceMultiplier = 1;
     control.orientation = 'horizontal';

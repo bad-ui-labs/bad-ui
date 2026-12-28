@@ -62,7 +62,7 @@ function lane(name: string, description: string): Lane {
   };
 
   slider.dataset.label = name;
-  slider.addEventListener('change', (): void => {
+  slider.addEventListener('change', () => {
     commits++;
     report();
   });
@@ -125,7 +125,7 @@ function playground(): HTMLElement {
         max=${max}
         step=${step}
         .value=${live(String(value))}
-        @input=${(event: Event): void => {
+        @input=${(event: Event) => {
           update((event.target as HTMLInputElement).valueAsNumber);
           draw();
         }}
@@ -153,7 +153,7 @@ function playground(): HTMLElement {
     const [positive, negative] = axis === 'vertical' ? ['down', 'up'] : ['left', 'right'];
     const direction = pull > 0 ? positive : negative;
 
-    lanes.forEach((row, index): void => row.prepare(plans[index], pull, force, axis));
+    lanes.forEach((row, index) => row.prepare(plans[index], pull, force, axis));
     render(
       html`
         <h1>Animation playground</h1>
@@ -163,10 +163,10 @@ function playground(): HTMLElement {
         </p>
         <div class="actions">
           ${presets.map(
-            (preset): TemplateResult =>
+            (preset) =>
               html`<button
                 aria-pressed=${pull === preset.pull && force === preset.force}
-                @click=${(): void => {
+                @click=${() => {
                   pull = preset.pull;
                   force = preset.force;
                   draw();
@@ -178,16 +178,16 @@ function playground(): HTMLElement {
           <button @click=${slowFinish}>Slow finish</button>
         </div>
         <div class="settings">
-          ${range('Pull (%)', pull, -100, 100, 1, (value): void => {
+          ${range('Pull (%)', pull, -100, 100, 1, (value) => {
             pull = value;
           })}
-          ${range('Force (×)', force, 0.25, 4, 0.25, (value): void => {
+          ${range('Force (×)', force, 0.25, 4, 0.25, (value) => {
             force = value;
           })}
-          ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value): void => {
+          ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value) => {
             loss = value;
           })}
-          ${range('Deceleration (×)', deceleration, 0.25, 1.5, 0.25, (value): void => {
+          ${range('Deceleration (×)', deceleration, 0.25, 1.5, 0.25, (value) => {
             deceleration = value;
           })}
         </div>
@@ -196,7 +196,7 @@ function playground(): HTMLElement {
             >Braking
             <select
               .value=${live(curve)}
-              @change=${(event: Event): void => {
+              @change=${(event: Event) => {
                 curve =
                   (event.target as HTMLSelectElement).value === 'exponential'
                     ? 'exponential'
@@ -212,7 +212,7 @@ function playground(): HTMLElement {
             >Deceleration scope
             <select
               .value=${live(scope)}
-              @change=${(event: Event): void => {
+              @change=${(event: Event) => {
                 const value = (event.target as HTMLSelectElement).value;
 
                 scope = value === 'distance' || value === 'flight' ? value : 'final';
@@ -236,14 +236,14 @@ function playground(): HTMLElement {
           >
         </div>
         <div class="actions launch-controls">
-          <button class="run" @click=${(): void => lanes.forEach((row): void => row.launch(pull))}>
+          <button class="run" @click=${() => lanes.forEach((row) => row.launch(pull))}>
             Launch all
           </button>
-          <button @click=${(): void => lanes.forEach((row): void => row.reset())}>Reset all</button>
+          <button @click=${() => lanes.forEach((row) => row.reset())}>Reset all</button>
           <label
             >Track
             <select
-              @change=${(event: Event): void => {
+              @change=${(event: Event) => {
                 axis =
                   (event.target as HTMLSelectElement).value === 'vertical'
                     ? 'vertical'
@@ -272,7 +272,7 @@ function playground(): HTMLElement {
         <p class="motion-note">
           Reduced motion is active. Landings are immediate. Times below describe full motion.
         </p>
-        <div class="demo-grid">${lanes.map((row): TemplateResult => row.card)}</div>
+        <div class="demo-grid">${lanes.map((row) => row.card)}</div>
       `,
       root,
     );

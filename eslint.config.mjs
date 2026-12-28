@@ -79,9 +79,10 @@ export default defineConfig(
       '@typescript-eslint/explicit-function-return-type': [
         'error',
         {
-          allowDirectConstAssertionInArrowFunctions: false,
+          allowDirectConstAssertionInArrowFunctions: true,
+          allowExpressions: true,
           allowHigherOrderFunctions: false,
-          allowTypedFunctionExpressions: false,
+          allowTypedFunctionExpressions: true,
         },
       ],
     },

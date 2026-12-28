@@ -6,7 +6,7 @@ import type { Control } from './vanilla';
 for (const renderer of ['Vanilla', 'Lit']) {
   const tag = renderer.toLowerCase() + '-slider';
 
-  test(renderer + ' FR-004 disabled clears and rejects focus', async ({ page }): Promise<void> => {
+  test(renderer + ' FR-004 disabled clears and rejects focus', async ({ page }) => {
     const host = page.locator(tag);
     const rail = host.getByRole('slider');
 
@@ -15,7 +15,7 @@ for (const renderer of ['Vanilla', 'Lit']) {
 
     await expect(rail).toBeFocused();
 
-    const immediate = await host.evaluate((el): { retained: boolean; refocused: boolean } => {
+    const immediate = await host.evaluate((el) => {
       const root = el.shadowRoot!;
 
       (el as Control).disabled = true;
@@ -30,7 +30,7 @@ for (const renderer of ['Vanilla', 'Lit']) {
     await expect(rail).toHaveAttribute('aria-disabled', 'true');
 
     const hasFocus = (): Promise<boolean> =>
-      host.evaluate((el): boolean => el.shadowRoot!.activeElement !== null);
+      host.evaluate((el) => el.shadowRoot!.activeElement !== null);
 
     expect.soft(await hasFocus(), 'existing focus').toBe(false);
 
@@ -57,7 +57,7 @@ for (const renderer of ['Vanilla', 'Lit']) {
 
     expect(await hasFocus(), 'keyboard focus').toBe(false);
 
-    await host.evaluate((el): void => {
+    await host.evaluate((el) => {
       (el as Control).disabled = false;
     });
 
@@ -69,155 +69,144 @@ for (const renderer of ['Vanilla', 'Lit']) {
     await expect(rail).toBeFocused();
   });
 
-  test(
-    renderer + ' NFR-002 read-only keeps focus and rejects edits',
-    async ({ page }): Promise<void> => {
-      const host = page.locator(tag);
-      const rail = host.getByRole('slider');
+  test(renderer + ' NFR-002 read-only keeps focus and rejects edits', async ({ page }) => {
+    const host = page.locator(tag);
+    const rail = host.getByRole('slider');
 
-      await page.goto('/');
-      await rail.focus();
-      await host.evaluate((el): void => {
-        (el as Control).readOnly = true;
-      });
+    await page.goto('/');
+    await rail.focus();
+    await host.evaluate((el) => {
+      (el as Control).readOnly = true;
+    });
 
-      await expect(rail).toHaveAttribute('aria-readonly', 'true');
-      await expect(rail).toBeFocused();
+    await expect(rail).toHaveAttribute('aria-readonly', 'true');
+    await expect(rail).toBeFocused();
 
-      await rail.blur();
-      await rail.focus();
+    await rail.blur();
+    await rail.focus();
 
-      await expect(rail).toBeFocused();
+    await expect(rail).toBeFocused();
 
-      await page.keyboard.press('End');
+    await page.keyboard.press('End');
 
-      await expect(host).toHaveJSProperty('previewValue', null);
-    },
-  );
+    await expect(host).toHaveJSProperty('previewValue', null);
+  });
 
-  test(
-    renderer + ' NFR-002 keyboard, error, preview and shadow focus',
-    async ({ page }): Promise<void> => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      const host = page.locator(tag);
-      const rail = page.getByRole('slider', { name: renderer + ' score' });
+  test(renderer + ' NFR-002 keyboard, error, preview and shadow focus', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const host = page.locator(tag);
+    const rail = page.getByRole('slider', { name: renderer + ' score' });
 
-      await page.goto('/');
+    await page.goto('/');
 
-      await expect(rail).toHaveAccessibleDescription(/Shift.*Enter.*Escape.*Minimum score is 60/);
-      await expect(rail).toHaveAttribute('aria-invalid', 'true');
-      await expect(rail).toHaveAttribute('aria-valuemin', '0');
-      await expect(rail).toHaveAttribute('aria-valuemax', '100');
+    await expect(rail).toHaveAccessibleDescription(/Shift.*Enter.*Escape.*Minimum score is 60/);
+    await expect(rail).toHaveAttribute('aria-invalid', 'true');
+    await expect(rail).toHaveAttribute('aria-valuemin', '0');
+    await expect(rail).toHaveAttribute('aria-valuemax', '100');
 
-      await rail.press('End');
+    await rail.press('End');
 
-      await expect(rail).toHaveCSS('outline-style', 'solid');
-      await expect(host.getByRole('status')).toHaveText('Preview: 100');
-      await expect(rail).toHaveAttribute('aria-valuenow', '50');
-      await expect(rail).toHaveAttribute('aria-invalid', 'true');
+    await expect(rail).toHaveCSS('outline-style', 'solid');
+    await expect(host.getByRole('status')).toHaveText('Preview: 100');
+    await expect(rail).toHaveAttribute('aria-valuenow', '50');
+    await expect(rail).toHaveAttribute('aria-invalid', 'true');
 
-      await rail.press('Enter');
+    await rail.press('Enter');
 
-      expect(
-        await host.evaluate(
-          (el): number => (el as HTMLElementTagNameMap['lit-slider' | 'vanilla-slider']).value,
-        ),
-      ).toBe(100);
-      await expect(rail).toHaveAttribute('aria-valuenow', '100');
-      await expect(rail).toHaveAttribute('aria-invalid', 'false');
-      await expect(rail).not.toHaveAccessibleDescription(/Minimum/);
-      expect(
-        await host.evaluate(
-          (el): boolean =>
-            document.activeElement === el &&
-            el.shadowRoot?.activeElement?.getAttribute('role') === 'slider',
-        ),
-      ).toBe(true);
+    expect(
+      await host.evaluate(
+        (el) => (el as HTMLElementTagNameMap['lit-slider' | 'vanilla-slider']).value,
+      ),
+    ).toBe(100);
+    await expect(rail).toHaveAttribute('aria-valuenow', '100');
+    await expect(rail).toHaveAttribute('aria-invalid', 'false');
+    await expect(rail).not.toHaveAccessibleDescription(/Minimum/);
+    expect(
+      await host.evaluate(
+        (el) =>
+          document.activeElement === el &&
+          el.shadowRoot?.activeElement?.getAttribute('role') === 'slider',
+      ),
+    ).toBe(true);
 
-      await page.addStyleTag({ content: 'button {border-radius: 1px !important;}' });
+    await page.addStyleTag({ content: 'button {border-radius: 1px !important;}' });
 
-      await expect(page.getByText('Reset both')).toHaveCSS('border-radius', '1px');
+    await expect(page.getByText('Reset both')).toHaveCSS('border-radius', '1px');
 
-      for (const name of ['Decrease', 'Launch', 'Increase']) {
-        await page.keyboard.press('Tab');
-        const button = host.getByRole('button', { name });
-
-        await expect(button).toBeFocused();
-        await expect(button).toHaveCSS('border-radius', '12px');
-      }
-      const state = host.locator('..').locator('p.state');
-
-      await expect(state).toContainText('untouched');
-
+    for (const name of ['Decrease', 'Launch', 'Increase']) {
       await page.keyboard.press('Tab');
+      const button = host.getByRole('button', { name });
 
-      await expect(state).toContainText('· touched');
-      await expect(host).not.toBeFocused();
-    },
-  );
+      await expect(button).toBeFocused();
+      await expect(button).toHaveCSS('border-radius', '12px');
+    }
+    const state = host.locator('..').locator('p.state');
+
+    await expect(state).toContainText('untouched');
+
+    await page.keyboard.press('Tab');
+
+    await expect(state).toContainText('· touched');
+    await expect(host).not.toBeFocused();
+  });
 
   for (const [width, height] of [
     [360, 800],
     [800, 360],
   ]) {
-    test(
-      renderer + ' NFR-006 touch and mouse ' + width + 'x' + height,
-      async ({ page }): Promise<void> => {
-        await page.setViewportSize({ width, height });
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        const host = page.locator(tag);
-        const rail = host.getByRole('slider');
+    test(renderer + ' NFR-006 touch and mouse ' + width + 'x' + height, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const host = page.locator(tag);
+      const rail = host.getByRole('slider');
 
-        await page.goto('/');
+      await page.goto('/');
 
-        const cdp = await page.context().newCDPSession(page);
+      const cdp = await page.context().newCDPSession(page);
 
-        for (const axis of ['horizontal', 'vertical']) {
-          for (const pointer of ['touch', 'mouse']) {
-            await page.getByText('Reset both').click();
-            await page.selectOption('#axis', axis);
+      for (const axis of ['horizontal', 'vertical']) {
+        for (const pointer of ['touch', 'mouse']) {
+          await page.getByText('Reset both').click();
+          await page.selectOption('#axis', axis);
 
-            await expect(rail).toHaveAttribute('aria-orientation', axis);
+          await expect(rail).toHaveAttribute('aria-orientation', axis);
 
-            await rail.evaluate((el): void => el.scrollIntoView({ block: 'center' }));
-            const box = (await rail.boundingBox())!;
-            const x = box.x + box.width / 2,
-              y = box.y + box.height / 2;
-            const endX = x - (axis === 'horizontal' ? box.width / 5 : 0);
-            const endY = y + (axis === 'vertical' ? box.height / 5 : 0);
+          await rail.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+          const box = (await rail.boundingBox())!;
+          const x = box.x + box.width / 2,
+            y = box.y + box.height / 2;
+          const endX = x - (axis === 'horizontal' ? box.width / 5 : 0);
+          const endY = y + (axis === 'vertical' ? box.height / 5 : 0);
 
-            if (pointer === 'touch') {
-              await cdp.send('Input.dispatchTouchEvent', {
-                type: 'touchStart',
-                touchPoints: [{ x, y }],
-              });
-              await cdp.send('Input.dispatchTouchEvent', {
-                type: 'touchMove',
-                touchPoints: [{ x: endX, y: endY }],
-              });
-              await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-            } else {
-              await page.mouse.move(x, y);
-              await page.mouse.down();
-              await page.mouse.move(endX, endY);
-              await page.mouse.up();
-            }
-
-            await expect(rail).toHaveAttribute('aria-valuenow', '70');
-            await expect(host).toHaveJSProperty('previewValue', null);
-            expect(
-              await page.evaluate((): number => document.documentElement.scrollWidth),
-            ).toBeLessThanOrEqual(width);
+          if (pointer === 'touch') {
+            await cdp.send('Input.dispatchTouchEvent', {
+              type: 'touchStart',
+              touchPoints: [{ x, y }],
+            });
+            await cdp.send('Input.dispatchTouchEvent', {
+              type: 'touchMove',
+              touchPoints: [{ x: endX, y: endY }],
+            });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          } else {
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.mouse.move(endX, endY);
+            await page.mouse.up();
           }
+
+          await expect(rail).toHaveAttribute('aria-valuenow', '70');
+          await expect(host).toHaveJSProperty('previewValue', null);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(width);
         }
-      },
-    );
+      }
+    });
   }
 }
 
-test('NFR-006 browser zoom 200% with an isolated Chrome profile', async ({
-  baseURL,
-}, info): Promise<void> => {
+test('NFR-006 browser zoom 200% with an isolated Chrome profile', async ({ baseURL }, info) => {
   const profile = info.outputPath('zoom-profile');
 
   await mkdir(join(profile, 'Default'), { recursive: true });
@@ -237,8 +226,8 @@ test('NFR-006 browser zoom 200% with an isolated Chrome profile', async ({
 
     await page.goto(baseURL!);
 
-    expect(await page.evaluate((): number => devicePixelRatio)).toBe(2);
-    expect(await page.evaluate((): number => innerWidth)).toBe(640);
+    expect(await page.evaluate(() => devicePixelRatio)).toBe(2);
+    expect(await page.evaluate(() => innerWidth)).toBe(640);
 
     for (const tag of ['vanilla-slider', 'lit-slider']) {
       const host = page.locator(tag);
@@ -249,9 +238,9 @@ test('NFR-006 browser zoom 200% with an isolated Chrome profile', async ({
       await expect(host).toHaveJSProperty('value', 51);
     }
 
-    expect(
-      await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
-    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
   } finally {
     await context.close();
   }

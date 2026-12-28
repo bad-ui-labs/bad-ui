@@ -8,10 +8,10 @@ const hosts = [...root.querySelectorAll('lit-slider')];
 hydrateRoot(
   root,
   <App
-    ready={(): void => {
+    ready={() => {
       const current = root.querySelectorAll('lit-slider');
 
-      document.body.dataset.reused = String(hosts.every((host, i): boolean => current[i] === host));
+      document.body.dataset.reused = String(hosts.every((host, i) => current[i] === host));
     }}
   />,
 );

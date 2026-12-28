@@ -20,7 +20,7 @@ export type Trajectory = (
 
 const reflect = (value: number): number => 100 - Math.abs((((value % 200) + 200) % 200) - 100);
 
-export const baseline: Trajectory = (anchor, from, travel): Flight => {
+export const baseline: Trajectory = (anchor, from, travel) => {
   const stretch = Math.abs(anchor - from);
   const distance = stretch + Math.abs(travel);
   const firstEdge = travel > 0 ? 100 - anchor : anchor;

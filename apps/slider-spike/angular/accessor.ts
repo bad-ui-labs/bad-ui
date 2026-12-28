@@ -8,7 +8,7 @@ import type { LitSlider } from '../lit';
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef((): typeof SliderAccessor => SliderAccessor),
+      useExisting: forwardRef(() => SliderAccessor),
       multi: true,
     },
   ],
@@ -16,8 +16,8 @@ import type { LitSlider } from '../lit';
 })
 export class SliderAccessor implements ControlValueAccessor {
   protected readonly slider = inject<ElementRef<LitSlider>>(ElementRef).nativeElement;
-  commit: (value: number) => void = (): void => {};
-  touch: () => void = (): void => {};
+  commit: (value: number) => void = () => {};
+  touch: () => void = () => {};
 
   writeValue(value: number | null): void {
     this.slider.value = value ?? 50;

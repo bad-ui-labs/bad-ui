@@ -74,7 +74,7 @@ function dampedPath(anchor: number, travel: number, retention: number): Path {
     turns,
     end,
     sample(time: number): PathSample {
-      const index = legs.findIndex((leg): boolean => time < leg.until);
+      const index = legs.findIndex((leg) => time < leg.until);
       const current = index < 0 ? turns : index;
       const leg = legs[current];
       const hit = current ? legs[current - 1].until : undefined;

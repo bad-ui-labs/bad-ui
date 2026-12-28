@@ -28,12 +28,12 @@ function example(
     status.textContent = `Value: ${slider.value} · Preview: ${slider.previewValue ?? '—'} · Changes: ${changes} · Last: ${event}`;
   };
 
-  slider.addEventListener('change', (): void => {
+  slider.addEventListener('change', () => {
     changes++;
     report('change');
   });
-  slider.addEventListener('preview-change', (): void => report('preview-change'));
-  slider.addEventListener('focus-exit', (): void => report('focus-exit'));
+  slider.addEventListener('preview-change', () => report('preview-change'));
+  slider.addEventListener('focus-exit', () => report('focus-exit'));
   const reset = (): void => {
     slider.reset();
     report('reset');

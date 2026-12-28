@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const url = '/iframe.html?id=controls-slingshot-slider--animation-playground&viewMode=story';
 
-test('FR-002 Slow finish keeps the preview until the exponential landing', async ({
-  page,
-}): Promise<void> => {
+test('FR-002 Slow finish keeps the preview until the exponential landing', async ({ page }) => {
   const braking = page.getByRole('combobox', { name: 'Braking' });
   const strength = page.getByLabel(/Deceleration \(/);
   const card = page.locator('trial-slider').last();
@@ -37,9 +35,7 @@ test('FR-002 Slow finish keeps the preview until the exponential landing', async
   await expect(page.getByText('50 → 5 · 627 ms · Hits: 1')).toBeVisible();
 });
 
-test('FR-002 scope updates the forecast and commits the new landing once', async ({
-  page,
-}): Promise<void> => {
+test('FR-002 scope updates the forecast and commits the new landing once', async ({ page }) => {
   const scope = page.getByLabel('Deceleration scope');
   const cards = page.locator('trial-slider');
   const status = page.locator('trial-slider + output').last();
@@ -60,9 +56,7 @@ test('FR-002 scope updates the forecast and commits the new landing once', async
   await expect(status).toHaveText('Value: 71 · Changes: 1', { timeout: 8000 });
 });
 
-test('FR-002 compare identical launches and commit only at landing', async ({
-  page,
-}): Promise<void> => {
+test('FR-002 compare identical launches and commit only at landing', async ({ page }) => {
   const cards = page.locator('trial-slider');
   const values = page.locator('section > output').filter({ hasText: 'Changes:' });
   const now = new Date();
@@ -85,13 +79,11 @@ test('FR-002 compare identical launches and commit only at landing', async ({
   await page.clock.runFor(1000);
 
   await expect(values).toHaveText(
-    [10, 10, 10, 28].map((target): string => `Value: ${target} · Changes: 1`),
+    [10, 10, 10, 28].map((target) => `Value: ${target} · Changes: 1`),
   );
 });
 
-test('FR-003–005, FR-008 reset and host writes cancel active flights', async ({
-  page,
-}): Promise<void> => {
+test('FR-003–005, FR-008 reset and host writes cancel active flights', async ({ page }) => {
   const host = page.locator('trial-slider').last();
   const now = new Date();
 
@@ -117,7 +109,7 @@ test('FR-003–005, FR-008 reset and host writes cancel active flights', async (
     if (action === 'reset') {
       await page.getByText('Reset all').click();
     } else {
-      await host.evaluate((element, operation): void => {
+      await host.evaluate((element, operation) => {
         if (operation === 'write') {
           Object.assign(element, { value: 25 });
         } else {
@@ -136,7 +128,7 @@ test('FR-003–005, FR-008 reset and host writes cancel active flights', async (
 for (const action of ['reset', 'write', 'disable']) {
   test(`FR-003–005 landing listener can ${action} without restarting recovery`, async ({
     page,
-  }): Promise<void> => {
+  }) => {
     const host = page.locator('trial-slider').last();
     const now = new Date();
 
@@ -145,8 +137,8 @@ for (const action of ['reset', 'write', 'disable']) {
     await page.getByLabel(/Energy lost/).press('End');
     await page.clock.install({ time: now });
     await page.clock.pauseAt(new Date(now.getTime() + 1000));
-    await host.evaluate((element, operation): void => {
-      element.addEventListener('preview-change', (event): void => {
+    await host.evaluate((element, operation) => {
+      element.addEventListener('preview-change', (event) => {
         if ((event as CustomEvent).detail !== null) return;
         element.dataset.cancelled = operation;
         if (operation === 'reset') {
@@ -175,7 +167,7 @@ for (const action of ['reset', 'write', 'disable']) {
 for (const strength of ['Home', 'End']) {
   test(`FR-001 precise commands ignore distance scaling at Deceleration ${strength}`, async ({
     page,
-  }): Promise<void> => {
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(url);
     await page.getByLabel('Deceleration scope').selectOption('distance');
@@ -204,9 +196,7 @@ for (const strength of ['Home', 'End']) {
   });
 }
 
-test('FR-002 loss changes only the damped lane and a return emits no change', async ({
-  page,
-}): Promise<void> => {
+test('FR-002 loss changes only the damped lane and a return emits no change', async ({ page }) => {
   const loss = page.getByLabel(/Energy lost/);
   const pull = page.getByLabel(/Pull/);
   const run = page.getByRole('button', { name: 'Launch all' });
@@ -235,12 +225,12 @@ test('FR-002 loss changes only the damped lane and a return emits no change', as
 for (const axis of ['horizontal', 'vertical']) {
   test(`FR-002 full loss commits at impact and recovers in place on the ${axis} track`, async ({
     page,
-  }): Promise<void> => {
+  }) => {
     const rail = page.getByRole('slider', { name: 'Energy loss' });
     const status = page.locator('trial-slider + output').last();
     const now = new Date();
     const ratio = (): Promise<number> =>
-      rail.locator('strong').evaluate((thumb, vertical): number => {
+      rail.locator('strong').evaluate((thumb, vertical) => {
         const { width, height } = thumb.getBoundingClientRect();
 
         return vertical ? height / width : width / height;
@@ -273,10 +263,10 @@ for (const axis of ['horizontal', 'vertical']) {
 
   test(`Visual impact stretches along the ${axis} axis and resets to a circle`, async ({
     page,
-  }): Promise<void> => {
+  }) => {
     const thumb = page.getByRole('slider', { name: 'Visual impact' }).locator('strong');
     const ratio = (): Promise<number> =>
-      thumb.evaluate((element): number => {
+      thumb.evaluate((element) => {
         const { width, height } = element.getBoundingClientRect();
 
         return width / height;
@@ -302,7 +292,7 @@ for (const axis of ['horizontal', 'vertical']) {
     expect(await ratio()).toBeCloseTo(1);
   });
 
-  test(`Pull prepares all ${axis} tracks before launch`, async ({ page }): Promise<void> => {
+  test(`Pull prepares all ${axis} tracks before launch`, async ({ page }) => {
     const pull = page.getByLabel(/Pull/);
     const cards = page.locator('trial-slider');
     const launch = page.getByRole('button', { name: 'Launch all' });
@@ -326,34 +316,31 @@ for (const axis of ['horizontal', 'vertical']) {
       await expect(rail.locator('em')).toBeVisible();
       await expect(host.locator('small')).toContainText('100');
 
-      const geometry = await rail.evaluate(
-        (track, vertical): { thumb: number; marker: number; stretch: number } => {
-          const box = track.getBoundingClientRect();
-          const band = track.querySelector('i')!.getBoundingClientRect();
-          const center = (selector: string): number => {
-            const item = track.querySelector(selector)!.getBoundingClientRect();
+      const geometry = await rail.evaluate((track, vertical) => {
+        const box = track.getBoundingClientRect();
+        const band = track.querySelector('i')!.getBoundingClientRect();
+        const center = (selector: string): number => {
+          const item = track.querySelector(selector)!.getBoundingClientRect();
 
-            return vertical
-              ? (box.bottom - item.top - item.height / 2) / box.height
-              : (item.left + item.width / 2 - box.left) / box.width;
-          };
+          return vertical
+            ? (box.bottom - item.top - item.height / 2) / box.height
+            : (item.left + item.width / 2 - box.left) / box.width;
+        };
 
-          return {
-            thumb: center('strong'),
-            marker: center('em'),
-            stretch: vertical ? band.height / box.height : band.width / box.width,
-          };
-        },
-        axis === 'vertical',
-      );
+        return {
+          thumb: center('strong'),
+          marker: center('em'),
+          stretch: vertical ? band.height / box.height : band.width / box.width,
+        };
+      }, axis === 'vertical');
 
       expect(geometry.thumb).toBeCloseTo(0.29, 2);
       expect(geometry.marker).toBeCloseTo(target / 100, 2);
       expect(geometry.stretch).toBeCloseTo(0.21, 2);
     }
 
-    await page.evaluate((): void => {
-      document.addEventListener('preview-change', (): void => {
+    await page.evaluate(() => {
+      document.addEventListener('preview-change', () => {
         document.body.dataset.previewChanged = 'true';
       });
     });
@@ -365,13 +352,13 @@ for (const axis of ['horizontal', 'vertical']) {
     await page.clock.runFor(500);
 
     await expect(page.locator('trial-slider + output')).toHaveText(
-      [66, 66, 66, 83].map((target): string => `Value: ${target} · Changes: 1`),
+      [66, 66, 66, 83].map((target) => `Value: ${target} · Changes: 1`),
     );
   });
 
   test(`FR-002 pointer preview matches the damped landing on the ${axis} track`, async ({
     page,
-  }): Promise<void> => {
+  }) => {
     const host = page.locator('trial-slider').last();
     const rail = host.getByRole('slider');
     const vertical = axis === 'vertical';
@@ -398,7 +385,7 @@ for (const axis of ['horizontal', 'vertical']) {
 
   test(`FR-001, NFR-002 reduced motion and precise adjustment on ${axis} track`, async ({
     page,
-  }): Promise<void> => {
+  }) => {
     const rail = page.getByRole('slider', { name: 'Energy loss' });
     const status = page.locator('trial-slider + output').last();
 

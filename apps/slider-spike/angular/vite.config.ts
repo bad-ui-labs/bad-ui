@@ -23,7 +23,7 @@ export default defineConfig({
 
         program.emit(
           program.getSourceFile(id),
-          (_, js): void => {
+          (_, js) => {
             code = js;
           },
           undefined,
@@ -37,7 +37,7 @@ export default defineConfig({
     {
       name: 'angular-form-trial',
       configureServer(server): void {
-        server.middlewares.use(async (req, res, next): Promise<void> => {
+        server.middlewares.use(async (req, res, next) => {
           if (req.url?.split('?')[0] !== '/') return next();
           try {
             const { render } = await server.ssrLoadModule('/angular/server.ts');

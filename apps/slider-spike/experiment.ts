@@ -149,7 +149,7 @@ export function experiment(
         ? path.legs
             .slice(0, turns)
             .reverse()
-            .map((leg): number =>
+            .map((leg) =>
               clock.timeAt(elapsed ? originalMs * ((retract + leg.until) / elapsed) : 0),
             )
         : [];
@@ -193,7 +193,7 @@ export function experiment(
         const flightTime = time - retract;
 
         if (path) {
-          const hit = impacts.find((at): boolean => at <= ms);
+          const hit = impacts.find((at) => at <= ms);
           const axisScale = hit === undefined ? 1 : recover(ms - hit);
 
           return { position: positionAt(path.legs, flightTime, end), axisScale };

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { execPath } from 'node:process';
 import { test } from 'node:test';
 
-test('the slider subpath resolves to the built ES module', async (): Promise<void> => {
+test('the slider subpath resolves to the built ES module', async () => {
   const entry = '@bad-ui-labs/components/slingshot-slider';
   const expected = new URL('../dist/slingshot-slider/index.js', import.meta.url);
 
@@ -16,7 +16,7 @@ test('the slider subpath resolves to the built ES module', async (): Promise<voi
   await import(entry);
 });
 
-test('the build only ships library ES modules and declarations', async (): Promise<void> => {
+test('the build only ships library ES modules and declarations', async () => {
   const dist = new URL('../dist/', import.meta.url);
 
   const entries = await readdir(dist, { recursive: true, withFileTypes: true });
@@ -27,7 +27,7 @@ test('the build only ships library ES modules and declarations', async (): Promi
   }
 });
 
-test('a rebuild drops obsolete modules and declarations', async (context): Promise<void> => {
+test('a rebuild drops obsolete modules and declarations', async (context) => {
   const root = await mkdtemp(join(tmpdir(), 'bad-ui-build-'));
   const cwd = join(root, 'libs', 'components');
   const source = join(cwd, 'src', 'slingshot-slider');
@@ -36,7 +36,7 @@ test('a rebuild drops obsolete modules and declarations', async (context): Promi
     execFileSync(execPath, ['--run', 'build'], { cwd });
   };
 
-  context.after((): Promise<void> => rm(root, { recursive: true, force: true }));
+  context.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(source, { recursive: true });
   await copyFile(
     new URL('../../../tsconfig.base.json', import.meta.url),

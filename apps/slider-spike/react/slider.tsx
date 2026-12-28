@@ -6,7 +6,7 @@ export function useSliderEvents(
   onChange: (value: number) => void,
   onBlur: () => void,
 ): void {
-  useLayoutEffect((): (() => void) => {
+  useLayoutEffect(() => {
     const element = host.current!;
     const commit = (event: CustomEvent<number>): void => onChange(event.detail);
     const touch = (): void => onBlur();
@@ -42,19 +42,19 @@ export function Slider({
 
   useImperativeHandle(
     ref,
-    (): { focus(): void } => ({
+    () => ({
       focus(): void {
         host.current?.shadowRoot?.querySelector<HTMLElement>('[role=slider]')?.focus();
       },
     }),
     [],
   );
-  useLayoutEffect((): void => {
+  useLayoutEffect(() => {
     const element = host.current!;
 
     element.value = value;
   }, [value, writeVersion]);
-  useLayoutEffect((): void => {
+  useLayoutEffect(() => {
     const element = host.current!;
 
     element.disabled = !!disabled;

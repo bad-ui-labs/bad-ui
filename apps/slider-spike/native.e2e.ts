@@ -3,74 +3,69 @@ import { expect, test, type Page } from '@playwright/test';
 function entries(page: Page): Promise<{ [k: string]: FormDataEntryValue }> {
   return page
     .locator('form')
-    .evaluate((form): { [k: string]: FormDataEntryValue } =>
-      Object.fromEntries(new FormData(form as HTMLFormElement)),
-    );
+    .evaluate((form) => Object.fromEntries(new FormData(form as HTMLFormElement)));
 }
 
-test.beforeEach(async ({ page }): Promise<void> => {
+test.beforeEach(async ({ page }) => {
   await page.goto('/native.html');
 
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
 });
 
 for (const action of ['host write', 'landing'] as const) {
-  test(
-    'FR-002, FR-006, FR-008 synchronous preview clear on ' + action,
-    async ({ page }): Promise<void> => {
-      await page.clock.install();
-      await page.clock.pauseAt(new Date(Date.now() + 3000));
-      const host = page.locator('native-slider');
+  test('FR-002, FR-006, FR-008 synchronous preview clear on ' + action, async ({ page }) => {
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 3000));
+    const host = page.locator('native-slider');
 
-      if (action === 'host write') await page.getByText('Write 75').click();
-      await host.evaluate((el): void => {
-        const slider = el as HTMLElementTagNameMap['native-slider'];
-        const form = slider.closest('form')!;
+    if (action === 'host write') await page.getByText('Write 75').click();
+    await host.evaluate((el) => {
+      const slider = el as HTMLElementTagNameMap['native-slider'];
+      const form = slider.closest('form')!;
 
-        slider.addEventListener('preview-change', (event): void => {
-          if (event.detail !== null) return;
-          slider.dataset.snapshot = JSON.stringify({
-            value: slider.value,
-            score: new FormData(form).get('score'),
-            invalid: slider.matches(':invalid'),
-          });
+      slider.addEventListener('preview-change', (event) => {
+        if (event.detail !== null) return;
+        slider.dataset.snapshot = JSON.stringify({
+          value: slider.value,
+          score: new FormData(form).get('score'),
+          invalid: slider.matches(':invalid'),
         });
       });
-      const rail = page.getByRole('slider');
+    });
+    const rail = page.getByRole('slider');
 
-      await rail.press('End');
-      await rail.press('Enter');
-      await page.clock.runFor(100);
+    await rail.press('End');
+    await rail.press('Enter');
+    await page.clock.runFor(100);
 
-      await expect(host).toHaveJSProperty('previewValue', 100);
+    await expect(host).toHaveJSProperty('previewValue', 100);
 
-      if (action === 'host write') {
-        await host.evaluate((el): void => {
-          (el as HTMLElementTagNameMap['native-slider']).value = 10;
-        });
-      } else {
-        await page.clock.runFor(500);
-      }
-      const expected = action === 'host write' ? 10 : 100;
-
-      expect(JSON.parse((await host.getAttribute('data-snapshot')) ?? 'null')).toEqual({
-        value: expected,
-        score: String(expected),
-        invalid: expected < 60,
+    if (action === 'host write') {
+      await host.evaluate((el) => {
+        (el as HTMLElementTagNameMap['native-slider']).value = 10;
       });
-    },
-  );
+    } else {
+      await page.clock.runFor(500);
+    }
+    const expected = action === 'host write' ? 10 : 100;
+
+    expect(JSON.parse((await host.getAttribute('data-snapshot')) ?? 'null')).toEqual({
+      value: expected,
+      score: String(expected),
+      invalid: expected < 60,
+    });
+  });
 }
 
-test('FR-003, FR-006 name and zero survive silent writes', async ({ page }): Promise<void> => {
+test('FR-003, FR-006 name and zero survive silent writes', async ({ page }) => {
   const host = page.locator('native-slider');
 
   expect(await entries(page)).toEqual({ score: '50' });
 
-  await host.evaluate((el): void => {
+  await host.evaluate((el) => {
     const slider = el as HTMLElementTagNameMap['native-slider'];
 
-    slider.addEventListener('change', (): void => slider.setAttribute('data-echo', 'true'));
+    slider.addEventListener('change', () => slider.setAttribute('data-echo', 'true'));
     slider.removeAttribute('min');
     slider.setAttribute('name', 'points');
     slider.value = 0;
@@ -81,14 +76,14 @@ test('FR-003, FR-006 name and zero survive silent writes', async ({ page }): Pro
   await expect(page.locator('native-slider:valid')).toHaveCount(1);
   await expect(host).not.toHaveAttribute('data-echo', 'true');
 
-  await host.evaluate((el): void => el.removeAttribute('name'));
+  await host.evaluate((el) => el.removeAttribute('name'));
 
   expect(await entries(page)).toEqual({});
 });
 
 test('FR-002, FR-006 block invalid submissions and send a real GET after correction', async ({
   page,
-}): Promise<void> => {
+}) => {
   const submit = page.getByRole('button', { name: 'Submit', exact: true });
   const rail = page.getByRole('slider');
 
@@ -125,14 +120,12 @@ test('FR-002, FR-006 block invalid submissions and send a real GET after correct
   await expect(page).toHaveURL('/native.html?score=100&confirmed=yes');
 });
 
-test('FR-007 focus moves within the shadow tree before one boundary exit', async ({
-  page,
-}): Promise<void> => {
+test('FR-007 focus moves within the shadow tree before one boundary exit', async ({ page }) => {
   const rail = page.getByRole('slider');
 
-  await page.locator('native-slider').evaluate((el): void => {
+  await page.locator('native-slider').evaluate((el) => {
     el.setAttribute('data-exits', '0');
-    el.addEventListener('focus-exit', (): void =>
+    el.addEventListener('focus-exit', () =>
       el.setAttribute('data-exits', String(Number(el.getAttribute('data-exits')) + 1)),
     );
   });
@@ -149,13 +142,13 @@ test('FR-007 focus moves within the shadow tree before one boundary exit', async
 
 test('FR-004 disabled fieldset accepts writes and excludes an invalid score from GET', async ({
   page,
-}): Promise<void> => {
+}) => {
   await page.getByLabel('Disable score fieldset').check();
   await page.getByText('Write 75').click();
 
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '75');
 
-  await page.locator('native-slider').evaluate((el): void => {
+  await page.locator('native-slider').evaluate((el) => {
     (el as HTMLElementTagNameMap['native-slider']).value = 10;
   });
   await page.getByLabel('Confirm submission').check();
@@ -165,7 +158,7 @@ test('FR-004 disabled fieldset accepts writes and excludes an invalid score from
 });
 
 for (const action of ['reset', 'disable', 'write', 'submit'] as const) {
-  test('FR-002–006, FR-008 during flight: ' + action, async ({ page }): Promise<void> => {
+  test('FR-002–006, FR-008 during flight: ' + action, async ({ page }) => {
     await page.clock.install();
     await page.clock.pauseAt(new Date(Date.now() + 3000));
     const host = page.locator('native-slider');
@@ -175,8 +168,8 @@ for (const action of ['reset', 'disable', 'write', 'submit'] as const) {
 
     await confirm.check();
     await page.getByText('Write 75').click();
-    await host.evaluate((el): void =>
-      el.addEventListener('change', (): void => el.setAttribute('data-change', 'true')),
+    await host.evaluate((el) =>
+      el.addEventListener('change', () => el.setAttribute('data-change', 'true')),
     );
     await rail.press('End');
     await rail.press('Enter');
@@ -211,7 +204,7 @@ for (const action of ['reset', 'disable', 'write', 'submit'] as const) {
 
       await lock.uncheck();
     } else {
-      await host.evaluate((el): void => {
+      await host.evaluate((el) => {
         (el as HTMLElementTagNameMap['native-slider']).value = 10;
       });
     }

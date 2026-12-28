@@ -6,17 +6,17 @@ export function checkSliderTypes(): void {
     const slider = document.createElement(tag);
 
     slider.reset();
-    slider.addEventListener('change', (event): void => {
+    slider.addEventListener('change', (event) => {
       expectTypeOf(event).toEqualTypeOf<CustomEvent<number>>();
     });
-    slider.addEventListener('preview-change', (event): void => {
+    slider.addEventListener('preview-change', (event) => {
       expectTypeOf(event).toEqualTypeOf<CustomEvent<number | null>>();
     });
-    slider.addEventListener('focus-exit', (event): void => {
+    slider.addEventListener('focus-exit', (event) => {
       expectTypeOf(event).toEqualTypeOf<CustomEvent<number>>();
     });
   }
-  document.createElement('input').addEventListener('change', (event): void => {
+  document.createElement('input').addEventListener('change', (event) => {
     expectTypeOf(event).toEqualTypeOf<Event>();
   });
 }

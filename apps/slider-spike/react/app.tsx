@@ -11,12 +11,12 @@ function Direct({ controlled }: { controlled: boolean }): React.JSX.Element {
   const [touched, setTouched] = useState(false);
   const [reject, setReject] = useState(false);
 
-  useLayoutEffect((): void => {
+  useLayoutEffect(() => {
     host.current!.value = initial;
   }, []);
   useSliderEvents(
     host,
-    (next): void => {
+    (next) => {
       if (controlled && reject) {
         // The element commits before notifying React. Restore the accepted value silently.
         host.current!.value = value;
@@ -25,7 +25,7 @@ function Direct({ controlled }: { controlled: boolean }): React.JSX.Element {
       }
       setValue(next);
     },
-    (): void => setTouched(true),
+    () => setTouched(true),
   );
 
   function write(n: number): void {
@@ -83,11 +83,11 @@ function Form(): React.JSX.Element {
 
   function writeScore(score: number): void {
     setValue('score', score, { shouldValidate: true });
-    setWriteVersion((n): number => n + 1);
+    setWriteVersion((n) => n + 1);
   }
 
   return (
-    <form onSubmit={handleSubmit((data): void => setSubmitted(String(data.score ?? 'omitted')))}>
+    <form onSubmit={handleSubmit((data) => setSubmitted(String(data.score ?? 'omitted')))}>
       <h2>React Hook Form · typed wrapper</h2>
       <Slider {...field} writeVersion={writeVersion} />
       <output>
@@ -105,7 +105,7 @@ function Form(): React.JSX.Element {
           type="button"
           onClick={(): void => {
             reset();
-            setWriteVersion((n): number => n + 1);
+            setWriteVersion((n) => n + 1);
             setSubmitted('');
           }}
         >
@@ -119,7 +119,7 @@ function Form(): React.JSX.Element {
 }
 
 export function App({ ready }: { ready?: () => void }): React.JSX.Element {
-  useEffect((): void => {
+  useEffect(() => {
     ready?.();
   }, [ready]);
 

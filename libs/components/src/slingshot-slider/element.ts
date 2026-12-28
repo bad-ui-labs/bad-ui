@@ -295,7 +295,7 @@ export class SlingshotSliderElement extends LitElement {
       const batch: Partial<Bounds> = {};
 
       this.pending = batch;
-      queueMicrotask((): void => {
+      queueMicrotask(() => {
         if (this.pending !== batch) return;
         if (this.initialized) {
           this.configure({});
@@ -340,7 +340,7 @@ export class SlingshotSliderElement extends LitElement {
     } else {
       rail.tabIndex = 0;
     }
-    this.shadowRoot?.querySelectorAll('button').forEach((button): void => {
+    this.shadowRoot?.querySelectorAll('button').forEach((button) => {
       button.disabled = this.unavailable;
     });
   }
@@ -603,7 +603,7 @@ export class SlingshotSliderElement extends LitElement {
           type="button"
           aria-label="Decrease"
           ?disabled=${this.unavailable}
-          @click=${(): void => this.action('ArrowLeft', true)}
+          @click=${() => this.action('ArrowLeft', true)}
         >
           −
         </button>
@@ -611,7 +611,7 @@ export class SlingshotSliderElement extends LitElement {
           type="button"
           class="launch"
           ?disabled=${this.unavailable}
-          @click=${(): void => this.action('Enter', true)}
+          @click=${() => this.action('Enter', true)}
         >
           Launch
         </button>
@@ -619,7 +619,7 @@ export class SlingshotSliderElement extends LitElement {
           type="button"
           aria-label="Increase"
           ?disabled=${this.unavailable}
-          @click=${(): void => this.action('ArrowRight', true)}
+          @click=${() => this.action('ArrowRight', true)}
         >
           +
         </button>

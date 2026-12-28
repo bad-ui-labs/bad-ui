@@ -5,7 +5,7 @@ import nx from 'nx/package.json';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
 
-test('the workspace inherits strict TypeScript checks', (): void => {
+test('the workspace inherits strict TypeScript checks', () => {
   const config = ts.getParsedCommandLineOfConfigFile(
     resolve('tsconfig.json'),
     {},
@@ -25,7 +25,7 @@ test('the workspace inherits strict TypeScript checks', (): void => {
 test.each(['slider-spike:build', 'components:test'])(
   '%s tracks the pinned and running Node versions',
   { timeout: 30000 },
-  (target): void => {
+  (target) => {
     const cli = resolve('node_modules/nx', nx.bin.nx);
     const command = [cli, 'show', 'target', 'inputs', target, '--json'];
 

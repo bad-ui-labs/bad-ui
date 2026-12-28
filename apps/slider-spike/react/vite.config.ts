@@ -7,7 +7,7 @@ export default defineConfig({
     {
       name: 'react-form-trial',
       configureServer(server): void {
-        server.middlewares.use(async (req, res, next): Promise<void> => {
+        server.middlewares.use(async (req, res, next) => {
           if (req.url?.split('?')[0] !== '/') return next();
           try {
             const { render } = await server.ssrLoadModule('/react/server.tsx');

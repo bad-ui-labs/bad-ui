@@ -1,12 +1,11 @@
 import '@angular/compiler';
-import type { ApplicationRef } from '@angular/core';
 import { bootstrapApplication, provideClientHydration } from '@angular/platform-browser';
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 import { App } from './app';
 
 export function render(): Promise<string> {
   return renderApplication(
-    (context): Promise<ApplicationRef> =>
+    (context) =>
       bootstrapApplication(
         App,
         {

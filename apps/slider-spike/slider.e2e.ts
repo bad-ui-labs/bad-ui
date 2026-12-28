@@ -2,18 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Control } from './vanilla';
 
 for (const tag of ['vanilla-slider', 'lit-slider']) {
-  test.describe(tag, (): void => {
-    test.beforeEach(async ({ page }): Promise<void> => {
+  test.describe(tag, () => {
+    test.beforeEach(async ({ page }) => {
       await page.goto('/');
       await page.locator(tag).getByRole('slider').waitFor();
     });
 
-    test('reconnect at 200% CSS zoom without duplicate listeners', async ({
-      page,
-    }): Promise<void> => {
+    test('reconnect at 200% CSS zoom without duplicate listeners', async ({ page }) => {
       const host = page.locator(tag);
 
-      await host.evaluate((el): void => {
+      await host.evaluate((el) => {
         document.body.style.zoom = '2';
         const parent = el.parentElement!;
 
@@ -27,16 +25,16 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await host.getByRole('slider').press('Escape');
 
       await expect(host).toHaveJSProperty('previewValue', null);
-      expect(
-        await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
     });
 
     async function pull(page: Page, p: number, vertical = false): Promise<void> {
       const rail = page.locator(tag).getByRole('slider');
 
       // Leave 14px on each side for the thumb at the extremes.
-      await page.locator(tag).evaluate((el): void => {
+      await page.locator(tag).evaluate((el) => {
         (el as HTMLElement).style.width = '228px';
       });
       const box = (await rail.boundingBox())!;
@@ -51,7 +49,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await page.mouse.move(x - (vertical ? 0 : 2 * p), y + (vertical ? 2 * p : 0));
     }
 
-    test('reset settings match the controls', async ({ page }): Promise<void> => {
+    test('reset settings match the controls', async ({ page }) => {
       await page.selectOption('#force', '4');
       await page.selectOption('#axis', 'vertical');
       await page.getByText('Reset both').click();
@@ -60,11 +58,11 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
 
       const host = page.locator(tag);
 
-      expect(await host.evaluate((el): number => (el as Control).forceMultiplier)).toBe(1);
+      expect(await host.evaluate((el) => (el as Control).forceMultiplier)).toBe(1);
       await expect(host).toHaveJSProperty('orientation', 'horizontal');
     });
 
-    test('repeated pulls at low force', async ({ page }): Promise<void> => {
+    test('repeated pulls at low force', async ({ page }) => {
       const host = page.locator(tag);
 
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -74,16 +72,14 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
           await pull(page, i % 2 ? -20 : 20);
           await page.mouse.up();
 
-          expect(await host.evaluate((el): number => (el as Control).value)).toBe(
+          expect(await host.evaluate((el) => (el as Control).value)).toBe(
             i % 2 ? 50 : 50 + 20 * force,
           );
         }
       }
     });
 
-    test('FR-002 release outside the track preserves the prediction', async ({
-      page,
-    }): Promise<void> => {
+    test('FR-002 release outside the track preserves the prediction', async ({ page }) => {
       const host = page.locator(tag);
 
       for (const [force, target] of [
@@ -101,7 +97,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
         if (force === 4) {
           await page.waitForTimeout(500);
 
-          expect(await host.evaluate((el): number => (el as Control).value)).toBe(50);
+          expect(await host.evaluate((el) => (el as Control).value)).toBe(50);
         }
 
         await expect(host).toHaveJSProperty('value', target);
@@ -112,7 +108,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
     for (const vertical of [false, true]) {
       test(
         'FR-002 continuous release and keyboard pull ' + (vertical ? 'vertical' : 'horizontal'),
-        async ({ page }): Promise<void> => {
+        async ({ page }) => {
           const host = page.locator(tag);
           const rail = host.getByRole('slider');
 
@@ -132,7 +128,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
           await expect(rail).toHaveCSS('--pos', '30%');
 
           await page.clock.runFor(64);
-          const position = await rail.evaluate((el): number =>
+          const position = await rail.evaluate((el) =>
             parseFloat(getComputedStyle(el).getPropertyValue('--pos')),
           );
 
@@ -147,7 +143,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
 
       test(
         'FR-001–002 reflection and commits ' + (vertical ? 'vertical' : 'horizontal'),
-        async ({ page }): Promise<void> => {
+        async ({ page }) => {
           await page.emulateMedia({ reducedMotion: 'reduce' });
           const host = page.locator(tag);
 
@@ -192,7 +188,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       );
     }
 
-    test('FR-006–007 pending validation and focus boundary', async ({ page }): Promise<void> => {
+    test('FR-006–007 pending validation and focus boundary', async ({ page }) => {
       const host = page.locator(tag),
         status = host.locator('..').locator('p.state');
 
@@ -214,7 +210,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
     });
 
     for (const action of ['write', 'reset', 'disable', 'remove', 'escape']) {
-      test('FR-003–005, FR-008, NFR-003 cancel ' + action, async ({ page }): Promise<void> => {
+      test('FR-003–005, FR-008, NFR-003 cancel ' + action, async ({ page }) => {
         const host = page.locator(tag);
 
         await pull(page, 20);
@@ -223,11 +219,11 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
 
         await expect(host).toHaveJSProperty('previewValue', 70);
 
-        const result = await host.evaluate(async (el, action): Promise<(number | null)[]> => {
+        const result = await host.evaluate(async (el, action) => {
           const s = el as Control;
           let changes = 0;
 
-          s.addEventListener('change', (): number => changes++);
+          s.addEventListener('change', () => changes++);
           if (action === 'write') s.value = 10;
           if (action === 'reset') s.reset();
           if (action === 'disable') s.disabled = true;
@@ -237,7 +233,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
               new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
             );
           }
-          await new Promise<void>((resolve): void => {
+          await new Promise<void>((resolve) => {
             setTimeout(resolve, 350);
           });
 
@@ -248,16 +244,14 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       });
     }
 
-    test('capture loss during diagonal drag keeps tracking until release', async ({
-      page,
-    }): Promise<void> => {
+    test('capture loss during diagonal drag keeps tracking until release', async ({ page }) => {
       const host = page.locator(tag);
       const rail = host.getByRole('slider');
 
-      await rail.evaluate((el): void =>
+      await rail.evaluate((el) =>
         el.addEventListener(
           'gotpointercapture',
-          (event): void => {
+          (event) => {
             el.releasePointerCapture((event as PointerEvent).pointerId);
           },
           { once: true },
@@ -268,25 +262,23 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
 
       await page.mouse.move(box.x + 40, box.y - 35);
 
-      expect(await host.evaluate((el): number | null => (el as Control).previewValue)).toBe(80);
+      expect(await host.evaluate((el) => (el as Control).previewValue)).toBe(80);
 
       await page.mouse.up();
 
       await expect(host).toHaveJSProperty('value', 80);
     });
 
-    test('pointercancel discards the pull and ignores late release', async ({
-      page,
-    }): Promise<void> => {
+    test('pointercancel discards the pull and ignores late release', async ({ page }) => {
       const host = page.locator(tag);
 
-      await host.getByRole('slider').evaluate((el): void =>
+      await host.getByRole('slider').evaluate((el) =>
         el.addEventListener(
           'pointerdown',
-          (event): void => {
+          (event) => {
             el.addEventListener(
               'pointermove',
-              (): void => {
+              () => {
                 el.dispatchEvent(
                   new PointerEvent('pointercancel', {
                     pointerId: (event as PointerEvent).pointerId,
@@ -308,11 +300,11 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await expect(host).toHaveJSProperty('value', 50);
     });
 
-    test('disable during capture', async ({ page }): Promise<void> => {
+    test('disable during capture', async ({ page }) => {
       const host = page.locator(tag);
 
       await pull(page, 20);
-      await host.evaluate((el): void => {
+      await host.evaluate((el) => {
         (el as Control).disabled = true;
       });
       await page.mouse.up();
@@ -323,7 +315,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await expect(host.getByRole('slider')).toHaveCSS('cursor', 'not-allowed');
     });
 
-    test('NFR-002, NFR-006 touch, narrow layout and keyboard', async ({ page }): Promise<void> => {
+    test('NFR-002, NFR-006 touch, narrow layout and keyboard', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const host = page.locator(tag);
@@ -332,9 +324,9 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
       await host.getByRole('button', { name: 'Launch' }).tap();
 
       await expect(host).toHaveJSProperty('value', 51);
-      expect(
-        await page.evaluate((): number => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(360);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        360,
+      );
 
       const rail = host.getByRole('slider');
 
@@ -345,7 +337,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
 
       for (const force of ['0.25', '0.5', '1', '2.5', '4']) {
         await page.selectOption('#force', force);
-        const steps = await host.evaluate((el): number[] => {
+        const steps = await host.evaluate((el) => {
           const s = el as Control;
           const rail = s.shadowRoot!.querySelector('[role=slider]')!;
           const press = (key: string): boolean =>
@@ -353,7 +345,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
               new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true }),
             );
 
-          return Array.from({ length: 101 }, (_, i): number => {
+          return Array.from({ length: 101 }, (_, i) => {
             press(i ? 'ArrowRight' : 'Home');
             press('Enter');
 
@@ -361,7 +353,7 @@ for (const tag of ['vanilla-slider', 'lit-slider']) {
           });
         });
 
-        expect(steps).toEqual(Array.from({ length: 101 }, (_, i): number => i));
+        expect(steps).toEqual(Array.from({ length: 101 }, (_, i) => i));
       }
     });
   });
