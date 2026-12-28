@@ -127,6 +127,231 @@ for (const action of ['focus', 'disable', 'detach']) {
   });
 }
 
+async function advanceFlight(page: Page): Promise<void> {
+  const rail = page.getByRole('slider');
+  const start = await rail.evaluate((el) => getComputedStyle(el).getPropertyValue('--pos'));
+
+  await page.clock.runFor(100);
+
+  await expect(rail).not.toHaveCSS('--pos', start);
+}
+
+async function entries(page: Page): Promise<[string, FormDataEntryValue][]> {
+  return page.evaluate(() => Array.from(new FormData(document.forms[0]).entries()));
+}
+
+test('FR-002, FR-003, FR-006 only committed values reach the form before observers', async ({
+  page,
+}) => {
+  const host = slider(page);
+
+  await page.evaluate(() => {
+    const field = document.querySelector('bad-slingshot-slider')!;
+    const snapshots: FormDataEntryValue[][] = [];
+    const record = (): void => {
+      snapshots.push(new FormData(field.form!).getAll('volume'));
+      field.dataset.entries = JSON.stringify(snapshots);
+    };
+
+    field.addEventListener('preview-change', (event) => {
+      if (event.detail === null) record();
+    });
+    field.addEventListener('change', record);
+    field.value = 0;
+  });
+
+  expect(await entries(page)).toEqual([['volume', '0']]);
+
+  await page.evaluate(() => {
+    document.querySelector('bad-slingshot-slider')!.value = 50;
+  });
+  await drag(page, false, 40);
+  await page.mouse.up();
+  await advanceFlight(page);
+
+  await expect(host).toHaveJSProperty('previewValue', 70);
+  expect(await entries(page)).toEqual([['volume', '50']]);
+
+  await page.clock.runFor(3000);
+
+  await expect(host).toHaveAttribute('data-entries', '[["70"],["70"]]');
+  expect(await entries(page)).toEqual([['volume', '70']]);
+
+  await page.evaluate(() => {
+    const field = document.querySelector('bad-slingshot-slider')!;
+
+    field.value = 70;
+  });
+
+  await expect(host).toHaveAttribute('data-changes', '70,');
+});
+
+test('FR-003, FR-005, FR-008 native reset interrupts flight and restores the baseline', async ({
+  page,
+}) => {
+  const host = slider(page);
+
+  await page.evaluate(() => {
+    const field = document.querySelector('bad-slingshot-slider')!;
+
+    field.configure({ value: 75, defaultValue: 25 });
+  });
+  await drag(page, false, 40);
+  await page.mouse.up();
+  await advanceFlight(page);
+
+  await expect(host).toHaveJSProperty('previewValue', 95);
+  expect(await entries(page)).toEqual([['volume', '75']]);
+
+  await page.getByRole('button', { name: 'Reset' }).click();
+
+  expect(await entries(page)).toEqual([['volume', '25']]);
+  await expect(host).toHaveJSProperty('previewValue', null);
+
+  await page.clock.runFor(3000);
+
+  await expect(host).toHaveJSProperty('value', 25);
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '25');
+  expect(await entries(page)).toEqual([['volume', '25']]);
+  await expect(host).not.toHaveAttribute('data-changes', /.+/);
+});
+
+for (const first of ['host', 'fieldset']) {
+  test(`FR-004, FR-006 disabling both and clearing ${first} first`, async ({ page }) => {
+    const states = await page.evaluate((first) => {
+      const field = document.querySelector('bad-slingshot-slider')!;
+      const group = document.querySelector('fieldset')!;
+      const snapshot = (): [boolean, boolean, FormDataEntryValue[]] => {
+        field.focus();
+
+        return [
+          field.disabled,
+          !!field.shadowRoot?.activeElement,
+          new FormData(field.form!).getAll(field.name),
+        ];
+      };
+
+      field.focus();
+      group.disabled = true;
+      const fieldsetOnly = snapshot();
+
+      field.disabled = true;
+      field.value = 25;
+      const both = snapshot();
+
+      if (first === 'host') {
+        field.disabled = false;
+      } else {
+        group.disabled = false;
+      }
+      field.value = 0;
+      const remaining = snapshot();
+
+      group.disabled = false;
+      field.disabled = false;
+
+      return [fieldsetOnly, both, remaining, snapshot()];
+    }, first);
+
+    expect(states).toEqual([
+      [true, false, []],
+      [true, false, []],
+      [true, false, []],
+      [false, true, ['0']],
+    ]);
+    await expect(slider(page)).not.toHaveAttribute('data-changes', /.+/);
+  });
+}
+
+test('FR-006 native custom errors and host minimum recover independently', async ({ page }) => {
+  const initial = await page.evaluate(() => {
+    const field = document.querySelector('bad-slingshot-slider')!;
+    const form = field.form!;
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (field.value >= 60) {
+        form.dataset.accepted = (form.dataset.accepted ?? '') + field.value + ',';
+      }
+    });
+    field.setCustomValidity('Blocked');
+    form.requestSubmit();
+    const blocked = [field.validity.customError, field.validationMessage, field.checkValidity()];
+
+    field.setCustomValidity('');
+    form.requestSubmit();
+    const nativeValid = field.checkValidity();
+
+    field.setCustomValidity('Blocked');
+
+    return { blocked, nativeValid };
+  });
+
+  expect(initial).toEqual({ blocked: [true, 'Blocked', false], nativeValid: true });
+  await expect(page.locator('form')).not.toHaveAttribute('data-accepted', /.+/);
+
+  await drag(page, false, 40);
+  await page.mouse.up();
+  await page.clock.runFor(3000);
+  const result = await page.evaluate(() => {
+    const field = document.querySelector('bad-slingshot-slider')!;
+    const form = field.form!;
+
+    form.requestSubmit();
+    const blocked = [field.value, field.reportValidity(), form.dataset.accepted ?? null];
+
+    field.setCustomValidity('');
+    form.requestSubmit();
+
+    return { blocked, valid: form.checkValidity(), accepted: form.dataset.accepted };
+  });
+
+  expect(result).toEqual({ blocked: [70, false, null], valid: true, accepted: '70,' });
+});
+
+test('FR-003, FR-006 fractional host updates and name changes reach FormData synchronously', async ({
+  page,
+}) => {
+  const snapshots = await page.evaluate(() => {
+    const field = document.querySelector('bad-slingshot-slider')!;
+    const read = (): [string, FormDataEntryValue][] =>
+      Array.from(new FormData(field.form!).entries());
+
+    field.name = 'gain';
+    field.configure({ min: 0, max: 1, step: 0.1, value: 0.1 + 0.2 });
+    const accepted = read();
+
+    field.configure({ min: 5, max: 1 });
+    const rejected = read();
+
+    field.name = '';
+
+    return [accepted, rejected, read()];
+  });
+
+  expect(snapshots).toEqual([[['gain', '0.3']], [['gain', '0.3']], []]);
+});
+
+test('FR-007 only leaving the entire slider emits focus-exit', async ({ page }) => {
+  const host = slider(page);
+
+  await page.evaluate(() => {
+    const field = document.querySelector('bad-slingshot-slider')!;
+
+    field.addEventListener('focus-exit', (event) => {
+      field.dataset.exits = (field.dataset.exits ?? '') + event.detail + ',';
+    });
+    field.focus();
+  });
+  await page.getByRole('button', { name: 'Increase' }).focus();
+
+  await expect(host).not.toHaveAttribute('data-exits', /.+/);
+
+  await page.getByRole('button', { name: 'Reset' }).focus();
+
+  await expect(host).toHaveAttribute('data-exits', '50,');
+});
+
 test('FR-003 initial attributes use the complete range in either order', async ({ page }) => {
   const values = await page.evaluate(() => {
     const container = document.createElement('div');
@@ -289,15 +514,11 @@ test('FR-003, FR-005 atomic updates and attribute rollback', async ({ page }) =>
 for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', 'replace']) {
   test(`FR-003–005, FR-008, NFR-003 interrupt an active flight: ${action}`, async ({ page }) => {
     const host = slider(page);
-    const rail = page.getByRole('slider');
 
     await drag(page, false, 40);
     await page.mouse.up();
-    const start = await rail.evaluate((el) => getComputedStyle(el).getPropertyValue('--pos'));
+    await advanceFlight(page);
 
-    await page.clock.runFor(100);
-
-    await expect(rail).not.toHaveCSS('--pos', start);
     await expect(host).toHaveJSProperty('previewValue', 70);
     await expect(host).toHaveJSProperty('value', 50);
 
@@ -370,6 +591,8 @@ test('FR-004 read-only keeps focus and rejects pointer and keyboard edits', asyn
 
   await expect(rail).toBeFocused();
   await expect(page.getByRole('button', { name: 'Increase' })).toBeDisabled();
+  await expect(host).toHaveJSProperty('willValidate', false);
+  expect(await entries(page)).toEqual([['volume', '50']]);
 
   await rail.press('End');
   await drag(page, false, 40);

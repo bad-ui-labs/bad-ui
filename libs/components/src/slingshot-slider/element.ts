@@ -26,6 +26,7 @@ const numberAttribute =
 
 /** A pull-and-release numeric control. Only a changed landing emits change. */
 export class SlingshotSliderElement extends LitElement {
+  static readonly formAssociated = true;
   static override styles = styles;
   static override properties = {
     min: { converter: numberAttribute(0) },
@@ -45,12 +46,15 @@ export class SlingshotSliderElement extends LitElement {
       attribute: 'show-prediction',
       converter: (text: string | null): boolean => text !== 'false',
     },
-    disabled: { type: Boolean },
+    // Let Lit replay pre-upgrade writes through our synchronous native accessors.
+    name: { attribute: false, noAccessor: true },
+    disabled: { attribute: false, noAccessor: true },
     readOnly: { type: Boolean },
-    name: { type: String },
     ariaLabel: { attribute: 'aria-label' },
   };
 
+  private readonly internals = this.attachInternals();
+  private customError = '';
   private range = makeRange(defaults)!;
   private pending?: Partial<Bounds>;
   private previousAttributes = new Map<RangeKey, string | null>();
@@ -79,8 +83,6 @@ export class SlingshotSliderElement extends LitElement {
 
   /** Whether to show and announce predicted landings. */
   declare showPrediction: boolean;
-  /** Field name for form integration. */
-  declare name: string;
   declare addEventListener: (<K extends keyof SliderEvents>(
     type: K,
     listener: (this: SlingshotSliderElement, event: SliderEvents[K]) => void,
@@ -93,6 +95,35 @@ export class SlingshotSliderElement extends LitElement {
     options?: boolean | EventListenerOptions,
   ) => void) &
     HTMLElement['removeEventListener'];
+
+  /** Native submission key. Attribute and property writes take effect immediately. */
+  get name(): string {
+    return this.getAttribute('name') ?? '';
+  }
+
+  set name(value: string) {
+    this.setAttribute('name', value);
+  }
+
+  /** Associated form, including an external owner specified by the form attribute. */
+  get form(): HTMLFormElement | null {
+    return this.internals.form;
+  }
+
+  /** Native constraint state for the committed value. */
+  get validity(): ValidityState {
+    return this.internals.validity;
+  }
+
+  /** Current native error text, empty when exempt from validation. */
+  get validationMessage(): string {
+    return this.internals.validationMessage;
+  }
+
+  /** Whether this field participates in native constraint validation. */
+  get willValidate(): boolean {
+    return this.internals.willValidate;
+  }
 
   /** Lower limit of the active range. */
   get min(): number {
@@ -129,7 +160,7 @@ export class SlingshotSliderElement extends LitElement {
   set value(next: number) {
     if (!Number.isFinite(next)) return;
     this.written = true;
-    this.committed = this.range.snap(next);
+    this.commit(this.range.snap(next));
     this.cancel();
   }
 
@@ -190,16 +221,13 @@ export class SlingshotSliderElement extends LitElement {
     if (Number.isInteger(next)) this.setMotion('energyLoss', next, 0, 100);
   }
 
-  /** Disable focus and interaction synchronously. */
+  /** Effective state includes enclosing fieldsets. Writes affect only the host. */
   get disabled(): boolean {
     return this.blocked;
   }
 
   set disabled(next: boolean) {
-    this.blocked = next;
-    if (next) this.pendingFocus = undefined;
-    this.syncAvailability();
-    if (next) this.cancel();
+    this.toggleAttribute('disabled', next);
   }
 
   /** Prevent edits while preserving focus on the slider. */
@@ -208,7 +236,9 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   set readOnly(next: boolean) {
+    if (this.locked === next) return;
     this.locked = next;
+    this.toggleAttribute('readonly', next);
     this.syncAvailability();
     if (next) this.cancel();
   }
@@ -224,7 +254,6 @@ export class SlingshotSliderElement extends LitElement {
   constructor() {
     super();
     this.showPrediction = true;
-    this.name = '';
   }
 
   override attributeChangedCallback(name: string, old: string | null, next: string | null): void {
@@ -251,6 +280,7 @@ export class SlingshotSliderElement extends LitElement {
     const options = this.pendingFocus;
 
     this.pendingFocus = undefined;
+    if (this.customError) this.syncValidity();
     if (options && this.isConnected && !this.disabled) this.rail?.focus(options);
   }
 
@@ -262,6 +292,37 @@ export class SlingshotSliderElement extends LitElement {
     } else {
       this.pendingFocus = options;
     }
+  }
+
+  /** The browser combines the local attribute and all disabling fieldsets. */
+  formDisabledCallback(disabled: boolean): void {
+    this.blocked = disabled;
+    if (disabled) this.pendingFocus = undefined;
+    this.syncAvailability();
+    if (disabled) this.cancel();
+    this.requestUpdate();
+  }
+
+  /** Native reset cancels pending interaction without emitting a user change. */
+  formResetCallback(): void {
+    this.reset();
+  }
+
+  /** Preserve an explicit error across commits until cleared with an empty string. */
+  setCustomValidity(message: string): void {
+    this.customError = message;
+    this.syncValidity();
+    this.requestUpdate();
+  }
+
+  /** Check constraints without requesting the browser's error UI. */
+  checkValidity(): boolean {
+    return this.internals.checkValidity();
+  }
+
+  /** Check constraints and request native error feedback. */
+  reportValidity(): boolean {
+    return this.internals.reportValidity();
   }
 
   /** Restore the baseline without a user change. */
@@ -287,7 +348,7 @@ export class SlingshotSliderElement extends LitElement {
 
     this.previousAttributes.clear();
     this.range = next;
-    this.committed = next.snap(value);
+    this.commit(next.snap(value));
     this.baseline = next.snap(baseline);
     if (update.value !== undefined) this.written = true;
     if (update.defaultValue !== undefined) this.initialBaseline = update.defaultValue;
@@ -297,11 +358,25 @@ export class SlingshotSliderElement extends LitElement {
     return true;
   }
 
+  private commit(value: number): void {
+    this.committed = value;
+    this.internals.setFormValue(String(value));
+  }
+
+  private syncValidity(): void {
+    // Normalization guarantees a nonempty, in-range value on the step grid.
+    if (this.customError) {
+      this.internals.setValidity({ customError: true }, this.customError, this.rail ?? undefined);
+    } else {
+      this.internals.setValidity({});
+    }
+  }
+
   private initialize(): void {
     if (this.pending) this.configure({});
     this.initialized = true;
     this.baseline = this.range.snap(this.initialBaseline ?? this.range.midpoint);
-    if (!this.written) this.committed = this.baseline;
+    if (!this.written) this.commit(this.baseline);
     this.position = this.range.position(this.value);
   }
 
@@ -440,7 +515,7 @@ export class SlingshotSliderElement extends LitElement {
     const changed = target !== this.value;
     const returned = !changed && this.pull !== 0;
 
-    this.committed = target;
+    this.commit(target);
     this.flying = false;
     this.flight = undefined;
     this.pull = 0;
@@ -596,7 +671,8 @@ export class SlingshotSliderElement extends LitElement {
         role="slider"
         tabindex=${this.disabled ? nothing : 0}
         aria-label=${this.ariaLabel || 'Slingshot Slider'}
-        aria-describedby="instructions"
+        aria-describedby=${this.customError ? 'instructions error' : 'instructions'}
+        aria-invalid=${Boolean(this.customError)}
         aria-valuenow=${this.value}
         aria-valuemin=${this.min}
         aria-valuemax=${this.max}
@@ -613,6 +689,7 @@ export class SlingshotSliderElement extends LitElement {
         <i class="track"></i><i class="band"></i><b></b>
         <em ?hidden=${!this.showPrediction || this.prediction === null}></em><strong></strong>
       </div>
+      <span id="error" ?hidden=${!this.customError}>${this.customError}</span>
       <footer>
         <button
           type="button"
