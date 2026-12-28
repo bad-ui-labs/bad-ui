@@ -95,12 +95,15 @@ of 310 remains, so the thumb travels 100 back to zero. Half of the remaining
 55 gives 27.5. Round once to 28. A larger loss can lead to a **higher**
 landing when less travel remains on a descending leg.
 
-## Decision for review
+## Selected motion model
 
-Compare Tiny and Short first, then One bounce and Multi-bounce. Decide
-whether the faster response feels right, whether compression helps identify
-a turn and whether the changed target is worth the extra aiming complexity.
-Keep these choices separate. No default or public setting is approved here.
+Use **Entire flight + landing distance** with **Exponential** as the basis
+for the library implementation. Resistance affects aiming and the number of
+reflections. The exponential clock gives the thumb a gradual finish.
+Keep fine adjustment, Home and End exact regardless of resistance (FR-001).
+
+The playground keeps its original defaults for repeatable comparisons.
+Choose coefficients, public inputs and difficulty presets during the move to libraries.
 The calculation uses normalized track units and a simplified braking model.
 It does not measure pointer velocity or simulate an actual spring.
 
