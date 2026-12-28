@@ -190,21 +190,45 @@ test.describe('NFR-006 touch and non-drag controls', () => {
         const y = box.y + box.height / 2;
         const end =
           axis === 'horizontal' ? { x: x - box.width / 5, y } : { x, y: y + box.height / 5 };
+        const release = Date.now() / 1000;
 
+        // Model a deliberate pull and hold rather than a zero-duration flick.
         await session.send('Input.dispatchTouchEvent', {
           type: 'touchStart',
           touchPoints: [{ x, y }],
+          timestamp: release - 0.3,
         });
-        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
-        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [end],
+          timestamp: release - 0.15,
+        });
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+          timestamp: release,
+        });
 
         await expect(rail).toHaveAttribute('aria-valuenow', '70');
 
         await expectAlignment(rail, axis, 70);
 
+        await host.evaluate((element) => {
+          for (const type of ['pointerdown', 'pointerup', 'click', 'focusout', 'preview-change']) {
+            element.addEventListener(type, (event) => {
+              const target = event.composedPath()[0] as HTMLElement;
+
+              element.dataset.trace =
+                (element.dataset.trace ?? '') + type + ':' + target.localName + ' ';
+            });
+          }
+        });
         await host.getByRole('button', { name: 'Decrease' }).tap();
 
-        await expect(host.getByRole('status')).toHaveText('Preview: 69');
+        await expect(
+          host.getByRole('status'),
+          `${axis}: ${await host.getAttribute('data-trace')}`,
+        ).toHaveText('Preview: 69');
 
         await expectFit(page);
 
