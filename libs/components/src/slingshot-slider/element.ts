@@ -46,6 +46,9 @@ export class SlingshotSliderElement extends LitElement {
       attribute: 'show-prediction',
       converter: (text: string | null): boolean => text !== 'false',
     },
+    // Let Lit replay pre-upgrade writes through our synchronous native accessors.
+    name: { attribute: false, noAccessor: true },
+    disabled: { attribute: false, noAccessor: true },
     readOnly: { type: Boolean },
     ariaLabel: { attribute: 'aria-label' },
   };
