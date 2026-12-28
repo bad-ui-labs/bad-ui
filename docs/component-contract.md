@@ -136,6 +136,12 @@ Any future live update mode needs explicit cancellation semantics.
 Before shipping each framework integration, test the actual adapter and
 form-associated element together in a native form in a browser.
 
+The [Slingshot Slider browser suite](../libs/components/tests/slider.pw.ts)
+checks the standalone Lit element in Chrome. Run it with
+`pnpm exec nx run components:e2e`. Angular and React still need the combined
+checks below with their own form models. Include internal focus transfers
+and one boundary exit (FR-007) to verify when the adapter marks a field touched.
+
 - **Reset (FR-003, FR-005, FR-008).** Give the element a default of 50 and
   the host a reset value of 25. Start at 75. Exercise both a native reset
   button and the framework reset API, first at rest and then during flight.

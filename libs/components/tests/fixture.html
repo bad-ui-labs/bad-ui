@@ -10,6 +10,12 @@
         color: #171730;
         font: 16px system-ui;
       }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+      }
     </style>
     <script type="module">
       import '@bad-ui-labs/components/slingshot-slider';
@@ -17,6 +23,11 @@
   </head>
   <body>
     <h1>Volume</h1>
-    <bad-slingshot-slider aria-label="Volume"></bad-slingshot-slider>
+    <form>
+      <fieldset>
+        <bad-slingshot-slider name="volume" aria-label="Volume"></bad-slingshot-slider>
+      </fieldset>
+      <button type="reset">Reset</button>
+    </form>
   </body>
 </html>
