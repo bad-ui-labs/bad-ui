@@ -14,8 +14,6 @@ an undocumented side effect is a bug.
 - Work from decisions recorded in the repository or confirmed by the maintainer.
   Flag conflicting guidance and explain trade-offs before making a significant
   architecture or public API decision. Do not infer agreement from a proposal.
-- Use English for all project communication, code, comments, documentation,
-  issues and pull requests.
 
 ## Commands and sensitive data
 
