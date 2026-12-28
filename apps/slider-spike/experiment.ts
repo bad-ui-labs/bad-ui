@@ -65,7 +65,9 @@ function thumbScale(speedPerMs: number, impact = 0) {
 function compression(anchor: number, travel: number, unfolded: number) {
   const edge = Math.round(unfolded / 100) * 100;
   const edgeDistance = (edge - anchor) * Math.sign(travel);
-  const crosses = edgeDistance >= 0 && edgeDistance < Math.abs(travel);
+  const outward = travel > 0 ? anchor === 100 : anchor === 0;
+  const crosses =
+    (edgeDistance > 0 || (edgeDistance === 0 && outward)) && edgeDistance < Math.abs(travel);
 
   return crosses ? Math.max(0, 1 - Math.abs(unfolded - edge) / 12) : 0;
 }
@@ -94,9 +96,9 @@ export function experiment(
   if (!Number.isFinite(deceleration) || deceleration < 0.25 || deceleration > 1.5) {
     throw new RangeError('Deceleration must be between 0.25 and 1.5');
   }
-  const resistance = scope === 'distance' ? deceleration : 1;
 
-  return (anchor, from, launch) => {
+  return (anchor, from, launch, precise) => {
+    const resistance = scope === 'distance' && !precise ? deceleration : 1;
     const travel = launch / resistance;
 
     if (!Number.isFinite(travel)) throw new RangeError('Travel must be finite');
@@ -125,9 +127,17 @@ export function experiment(
     const interval = scope === 'final' ? lastLeg : elapsed - retract;
     const intervalMs = elapsed ? originalMs * Math.min(1, interval / elapsed) : 0;
     // Distance already accounts for resistance. Applying it twice would distort speed.
+    // A truncated flight has less time to slow down. Limit the clock's
+    // initial acceleration to the underlying rate of speed loss.
+    const maxDeceleration = 1 + interval / (2 * speed);
     const clock = brakingClock(originalMs, intervalMs, {
       curve: braking.curve,
-      deceleration: scope === 'distance' ? 1 : deceleration,
+      deceleration:
+        scope === 'distance'
+          ? 1
+          : scope === 'flight'
+            ? Math.min(deceleration, maxDeceleration)
+            : deceleration,
     });
     const duration = clock.duration;
     const impacts =
@@ -139,7 +149,18 @@ export function experiment(
               clock.timeAt(elapsed ? originalMs * ((retract + leg.until) / elapsed) : 0),
             )
         : [];
-    const lastHit = impacts[0];
+    // Lossless motion unfolds into a straight path. Invert its distance
+    // equation for the latest crossed edge without allocating a leg per hit.
+    const firstEdge = travel > 0 ? 100 - anchor : anchor;
+    const losslessHit = (covered: number) => {
+      if (effect !== 'bounce' || !turns || covered < firstEdge) return undefined;
+      const index = Math.min(turns - 1, Math.floor((covered - firstEdge) / 100));
+      const remaining = Math.abs(travel) - (firstEdge + index * 100);
+      const hitTime = retract + speed - Math.sqrt(Math.max(0, remaining));
+
+      return clock.timeAt(originalMs * (hitTime / elapsed));
+    };
+    const lastHit = path ? impacts[0] : losslessHit(Math.abs(travel));
     const recoveryScale =
       lastHit !== undefined && duration - lastHit < recoveryMs
         ? (ms: number) => recover(duration - lastHit + ms)
@@ -176,6 +197,12 @@ export function experiment(
         const covered = flightTime * (2 * speed - flightTime);
         const unfolded = anchor + Math.sign(travel) * covered;
         const position = reflect(unfolded);
+
+        if (effect === 'bounce') {
+          const hit = losslessHit(covered);
+
+          return { position, axisScale: hit === undefined ? 1 : recover(ms - hit) };
+        }
         const speedPerMs = peakSpeed * (1 - flightTime / speed) * rate;
         const impact = effect === 'plain' ? 0 : compression(anchor, travel, unfolded);
         const axisScale = thumbScale(effect === 'stretch' ? speedPerMs : 0, impact);

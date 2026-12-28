@@ -32,6 +32,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private locked = false;
     private frame = 0;
     private recoveryFrame = 0;
+    private motionVersion = 0;
     private flight?: Flight;
     private axisScale = 1;
     private travel = 0;
@@ -340,12 +341,12 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       this.predict(null);
     }
 
-    private aim(travel: number, pull = travel / this.force) {
+    private aim(travel: number, pull = travel / this.force, precise = false) {
       this.stopRecovery();
       this.returned = false;
       this.position = limit(this.value - pull);
       this.travel = travel;
-      this.flight = this.plan(this.value, this.position, travel);
+      this.flight = this.plan(this.value, this.position, travel, precise);
       this.predict(this.flight.target);
 
       return this.flight;
@@ -368,7 +369,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
       const target =
         key === 'Home' ? 0 : key === 'End' ? 100 : limit((this.prediction ?? this.value) + step);
 
-      this.aim(target - this.value);
+      this.aim(target - this.value, undefined, true);
     }
 
     private launch() {
@@ -401,6 +402,7 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     }
 
     private stopRecovery() {
+      this.motionVersion++;
       cancelAnimationFrame(this.recoveryFrame);
       this.recoveryFrame = 0;
       this.axisScale = 1;
@@ -420,14 +422,18 @@ export function slider<T extends new (...args: any[]) => HTMLElement>(Base: T) {
     private land(target: number, recoveryScale?: Flight['recoveryScale']) {
       const changed = this.value !== target;
       const returned = !changed && this.travel !== 0;
+      // The value setter cancels once. A synchronous preview listener can cancel again.
+      const landingVersion = this.motionVersion + 1;
 
       this.value = target;
-      if (recoveryScale && this.isConnected) this.recoverShape(recoveryScale);
-      if (returned) {
+      const uninterrupted = this.motionVersion === landingVersion;
+
+      if (uninterrupted && recoveryScale && this.isConnected) this.recoverShape(recoveryScale);
+      if (uninterrupted && returned) {
         this.returned = true;
         this.refresh();
       }
-      if (changed) this.notify('change', target);
+      if (changed && this.value === target) this.notify('change', target);
     }
   };
 }

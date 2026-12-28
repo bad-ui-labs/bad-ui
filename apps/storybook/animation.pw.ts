@@ -96,8 +96,14 @@ test('FR-003–005, FR-008 reset and host writes cancel active flights', async (
 
   for (const action of ['reset', 'write', 'disable']) {
     await page.getByRole('button', { name: 'Launch all' }).click();
+    const rail = host.getByRole('slider');
+
+    await expect(rail).toHaveCSS('--pos', '0%');
+
     await page.clock.runFor(100);
 
+    await expect(rail).not.toHaveCSS('--pos', '0%');
+    await expect(host).toHaveJSProperty('value', 50);
     await expect(host).toHaveJSProperty('previewValue', 28);
 
     if (action === 'reset') {
@@ -118,6 +124,77 @@ test('FR-003–005, FR-008 reset and host writes cancel active flights', async (
     await expect(page.locator('trial-slider + output').last()).toContainText('Changes: 0');
   }
 });
+
+for (const action of ['reset', 'write', 'disable']) {
+  test(`FR-003–005 landing listener can ${action} without restarting recovery`, async ({
+    page,
+  }) => {
+    const host = page.locator('trial-slider').last();
+    const now = new Date();
+
+    await page.goto(url);
+    await page.getByText('One bounce').click();
+    await page.getByLabel(/Energy lost/).press('End');
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(new Date(now.getTime() + 1000));
+    await host.evaluate((element, operation) => {
+      element.addEventListener('preview-change', (event) => {
+        if ((event as CustomEvent).detail !== null) return;
+        element.dataset.cancelled = operation;
+        if (operation === 'reset') {
+          (element as HTMLElement & { reset(): void }).reset();
+        } else {
+          Object.assign(element, operation === 'write' ? { value: 25 } : { disabled: true });
+        }
+      });
+    }, action);
+
+    await page.getByRole('button', { name: 'Launch all' }).click();
+    await page.clock.runFor(250);
+
+    await expect(host).toHaveAttribute('data-cancelled', action);
+    await expect(page.locator('trial-slider + output').last()).toContainText(
+      action === 'disable' ? 'Changes: 1' : 'Changes: 0',
+    );
+    await expect(host).toHaveJSProperty(
+      'value',
+      action === 'write' ? 25 : action === 'reset' ? 50 : 100,
+    );
+    await expect(host.locator('[role=slider]')).toHaveCSS('--scale', '1,1');
+  });
+}
+
+for (const strength of ['Home', 'End']) {
+  test(`FR-001 precise commands ignore distance scaling at Deceleration ${strength}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
+    await page.getByLabel('Deceleration scope').selectOption('distance');
+    await page.getByLabel(/Deceleration \(/).press(strength);
+    await page.getByText('Reset all').click();
+
+    for (const name of ['Elastic', 'Energy loss']) {
+      const rail = page.getByRole('slider', { name });
+      const host = page.locator('trial-slider[data-label="' + name + '"]');
+
+      for (const [key, target] of [
+        ['Shift+ArrowRight', 51],
+        ['Shift+ArrowRight', 52],
+        ['Home', 0],
+        ['End', 100],
+      ] as const) {
+        await rail.press(key);
+
+        await expect(host).toHaveJSProperty('previewValue', target);
+
+        await rail.press('Enter');
+
+        await expect(host).toHaveJSProperty('value', target);
+      }
+    }
+  });
+}
 
 test('FR-002 loss changes only the damped lane and a return emits no change', async ({ page }) => {
   const loss = page.getByLabel(/Energy lost/);

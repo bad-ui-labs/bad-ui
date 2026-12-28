@@ -27,6 +27,52 @@ test('visual compression changes neither the sampled path nor the landing', () =
   expect(samples.every((t) => elastic.sample(t).axisScale === 1)).toBe(true);
 });
 
+test.each([0, 100])('only outward launches compress at edge %i', (edge) => {
+  const plan = experiment(0, 'stretch');
+  const inward = edge === 0 ? 20 : -20;
+
+  expect(plan(edge, edge, inward).sample(0).axisScale).toBeGreaterThanOrEqual(1);
+  expect(plan(edge, edge, -inward).sample(0).axisScale).toBeCloseTo(0.65);
+  expect(plan(50, 50, edge - 50).sample(0.99).axisScale).toBeGreaterThanOrEqual(1);
+});
+
+test('lossless impact recovery continues across a near-edge landing', () => {
+  const plan = experiment(0, 'bounce');
+  const flight = plan(50, 37.25, 51);
+  const landing = flight.sample(1);
+
+  expect(landing.position).toBe(99);
+  expect(landing.axisScale).toBeLessThan(1);
+  expect(flight.sample(0.999999).axisScale).toBeCloseTo(landing.axisScale);
+  expect(flight.recoveryScale?.(0)).toBe(landing.axisScale);
+  expect(flight.recoveryScale?.(180)).toBe(1);
+  expect(plan(50, 0, 50).recoveryScale).toBeUndefined();
+});
+
+test.each([90, 99, 100])('whole-flight braking never speeds up before a %i%% loss', (loss) => {
+  for (const curve of ['constant', 'exponential'] as const) {
+    const flight = experiment(loss, 'bounce', { curve, scope: 'flight', deceleration: 1.5 })(
+      50,
+      0,
+      360,
+    );
+    let previous = 0;
+    let speed = Infinity;
+
+    for (let ms = 0; ms < flight.duration; ms++) {
+      const position = flight.sample(ms / flight.duration).position;
+      const delta = position - previous;
+
+      if (previous >= 50 && delta >= 0) {
+        expect(delta).toBeLessThanOrEqual(speed + 1e-9);
+
+        speed = delta;
+      }
+      previous = position;
+    }
+  }
+});
+
 test('visual stretch peaks at the anchor and fades as the thumb slows', () => {
   const visual = experiment(0, 'stretch');
   const long = visual(50, 5, 45);

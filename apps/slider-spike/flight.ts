@@ -6,7 +6,12 @@ export interface Flight {
   sample: (progress: number) => { position: number; axisScale: number };
 }
 
-export type Trajectory = (anchor: number, from: number, travel: number) => Flight;
+export type Trajectory = (
+  anchor: number,
+  from: number,
+  travel: number,
+  precise?: boolean,
+) => Flight;
 
 const reflect = (value: number) => 100 - Math.abs((((value % 200) + 200) % 200) - 100);
 
