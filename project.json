@@ -3,7 +3,12 @@
   "name": "bad-ui",
   "targets": {
     "test": {
-      "inputs": ["default", "^default", "{workspaceRoot}/libs/components/project.json"]
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/libs/components/project.json",
+        "{workspaceRoot}/libs/components/package.json"
+      ]
     },
     "lint": {
       "command": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'libs/**'",
