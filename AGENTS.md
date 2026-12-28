@@ -4,7 +4,11 @@ Bad UI is a collection of intentionally inconvenient, fully functional UI
 components. Keep the joke in the interaction. A broken form, a lost value or
 an undocumented side effect is a bug.
 
-## Before making changes
+## Task context
+
+- Prefer one chat per issue, including PR review fixes. When handing off,
+  share the issue, PR, branch, pending decisions and next step. Use repository
+  docs and GitHub for details. Avoid copying the conversation history.
 
 - Read the [constitution](docs/constitution.md) and
   [baseline requirements](docs/requirements.md). Reference applicable
@@ -17,16 +21,18 @@ an undocumented side effect is a bug.
 
 ## Commands and sensitive data
 
-- Before running any shell command or script, explain its purpose and show the
-  full command or script in chat. This includes diagnostics, retries, setup,
-  builds, tests and verification. Group related commands when useful.
+- Before every shell command or script, including retries and diagnostics,
+  briefly explain its purpose and show it in full. Group related commands.
+  Wait for approval only when required.
 - Reference secrets through environment variables or safe placeholders. Never
   display credentials or commit them. Redact sensitive output.
-- Report the outcome, failures and changes after execution. Showing commands
-  does not itself require a confirmation pause. Respect approval requirements.
-- Reuse recent file reads and check results while their inputs are unchanged.
-  Keep command output focused on summaries and actionable errors. Prefer
-  GitHub check summaries over repeated CI logs.
+- Reuse unchanged context and results. Search first, read relevant sections
+  and expand when needed. Keep full logs out of chat. Preserve exit codes
+  and inspect failures before retrying.
+- Summarize results and changes once per command group. Report meaningful
+  progress, decisions and blockers. Prefer GitHub check summaries and wait
+  for status changes. Keep final reports to outcomes, verification, gaps
+  and relevant links.
 
 ## Development conventions
 
@@ -61,10 +67,10 @@ an undocumented side effect is a bug.
 
 ## Verification
 
-- Rely on [lint-staged](.lintstagedrc.json) for ESLint and Prettier on
-  matching staged files. Skip duplicate manual checks before committing.
-  Run them directly when hooks are unavailable, coverage differs, rules
-  change or a failure needs investigation.
+- Husky runs [lint-staged](.lintstagedrc.json) for ESLint and Prettier on
+  matching staged files and Commitlint for Conventional Commits. Repeat
+  checks only for missing coverage, changed rules or troubleshooting.
+  If a hook fails, inspect the staged diff, fix the cause and retry.
 - During development, run the smallest relevant test or Nx target. Before
   pushing code, cover affected type checks, templates, tests, builds and
   browser tests. For changes spanning projects, use
@@ -79,12 +85,7 @@ an undocumented side effect is a bug.
 
 ## Issues and review
 
-- A development install sets up Husky. On commit, lint-staged applies ESLint
-  fixes and Prettier to matching staged files. Commitlint checks the message
-  against Conventional Commits. If a hook fails, inspect the staged diff,
-  correct the reported problem and retry.
-- Track work in GitHub Issues. Use a focused branch from current main, such as
-  `docs/3-ai-development-instructions`. Use Conventional Commits.
+- Track work in GitHub Issues. Use a focused branch from current main.
 - Review the full diff against the issue before opening a pull request to main.
   Include the motivation, changes, verification results and any limitations.
   Add `Closes #<number>` when the pull request resolves the issue.

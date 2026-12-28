@@ -137,7 +137,7 @@ Before shipping each framework integration, test the actual adapter and
 form-associated element together in a native form in a browser.
 
 The [Slingshot Slider browser suite](../libs/components/tests/slider.pw.ts)
-checks the standalone Lit element in Chrome. Run it with
+checks the standalone Lit element in Chrome, Firefox and WebKit. Run it with
 `pnpm exec nx run components:e2e`. Angular and React still need the combined
 checks below with their own form models. Include internal focus transfers
 and one boundary exit (FR-007) to verify when the adapter marks a field touched.

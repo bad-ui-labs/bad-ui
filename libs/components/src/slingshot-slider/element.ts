@@ -664,8 +664,8 @@ export class SlingshotSliderElement extends LitElement {
     return html`<section @keydown=${this.keydown} @focusout=${this.leave}>
       <header><span>${this.value}</span><output>${this.hint}</output></header>
       <span hidden id="instructions"
-        >Arrows pull. Shift plus arrows adjusts the landing. Enter or Space launches. Escape
-        cancels.</span
+        >Arrows pull. Hold Shift and press an arrow to adjust the landing by one step. Home and End
+        aim at the minimum and maximum. Enter or Space launches. Escape cancels.</span
       >
       <div
         role="slider"
@@ -686,8 +686,10 @@ export class SlingshotSliderElement extends LitElement {
         @pointercancel=${this.lost}
         @lostpointercapture=${this.lost}
       >
-        <i class="track"></i><i class="band"></i><b></b>
-        <em ?hidden=${!this.showPrediction || this.prediction === null}></em><strong></strong>
+        <i class="track" aria-hidden="true"></i><i class="band" aria-hidden="true"></i>
+        <b aria-hidden="true"></b>
+        <em aria-hidden="true" ?hidden=${!this.showPrediction || this.prediction === null}></em>
+        <strong aria-hidden="true"></strong>
       </div>
       <span id="error" ?hidden=${!this.customError}>${this.customError}</span>
       <footer>

@@ -68,6 +68,14 @@ source list for a Node-dependent target.
 
 ### Components library
 
+Install Google Chrome locally. From the repository root, install the matching
+Playwright browser builds after initial setup and Playwright upgrades.
+
+```sh
+pnpm --dir libs/components exec playwright install firefox webkit
+```
+
+On Linux, add `--with-deps` after `install` to include system dependencies.
 Run the library checks from the repository root.
 
 ```sh
@@ -86,8 +94,12 @@ outside their import graph. Each compilation clears the package's dedicated
 
 `components:test` builds the package, checks the consumer types and motion
 model in Node, and caches the results. `components:e2e` runs Playwright against
-the built slider in Google Chrome on every invocation. Install Chrome locally
-for this target. To try the library after building,
+the built slider in Chrome, Firefox and WebKit on every invocation. To focus
+on one browser after building, run `pnpm --dir libs/components run e2e --project=webkit`
+or select `chrome` or `firefox`. See the [accessibility audit](docs/research/slingshot-slider-accessibility.md)
+for browser-specific coverage.
+
+To try the library after building,
 run `pnpm --dir libs/components exec vite --host 127.0.0.1 --port 6017 --strictPort`
 and open [the browser fixture](http://127.0.0.1:6017/tests/fixture.html).
 Rebuild after source changes. The fixture imports

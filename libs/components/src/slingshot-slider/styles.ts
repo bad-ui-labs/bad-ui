@@ -12,6 +12,10 @@ export const styles = css`
     display: none;
   }
   header,
+  #error {
+    overflow-wrap: anywhere;
+  }
+  header,
   footer {
     display: flex;
     align-items: center;
@@ -57,12 +61,17 @@ export const styles = css`
     width: var(--span, 100%);
     height: 6px;
     translate: 0 -50%;
-    background: #dedde4;
+    background: #918f9b;
   }
   .band {
     --offset: var(--from);
     --span: var(--length);
-    background: #ff7842;
+    background: #782600;
+  }
+  b,
+  strong {
+    /* Separate the anchor and thumb from both fills without shifting their centers. */
+    outline: 2px solid white;
   }
   b {
     --offset: var(--anchor);
@@ -109,7 +118,7 @@ export const styles = css`
     height: 46px;
   }
   button.launch {
-    flex: 1;
+    flex: 1 0 auto;
     background: var(--accent);
     color: white;
     font-size: 16px;
@@ -124,5 +133,25 @@ export const styles = css`
   :focus-visible {
     outline: 3px solid #ae3700;
     outline-offset: 4px;
+  }
+  @media (forced-colors: active) {
+    /* Preserve the track and thumb against the user's canvas. */
+    .track,
+    .band,
+    b,
+    strong {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    .band {
+      background: Highlight;
+    }
+    b,
+    strong {
+      outline-color: Canvas;
+    }
+    button {
+      border: 1px solid ButtonText;
+    }
   }
 `;

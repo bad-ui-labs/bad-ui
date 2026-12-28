@@ -42,6 +42,18 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check formatting
         run: pnpm format:check
+      - name: Install component test browsers
+        env:
+          NX_BASE: ${{ github.event.pull_request.base.sha }}
+          NX_HEAD: ${{ github.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            affected=$(pnpm exec nx show projects --affected --projects=components --json)
+            if [[ "$affected" == "[]" ]]; then
+              exit 0
+            fi
+          fi
+          pnpm --dir libs/components exec playwright install --with-deps firefox webkit
       - name: Verify affected projects
         if: github.event_name == 'pull_request'
         env:
