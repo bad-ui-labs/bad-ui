@@ -61,12 +61,17 @@ export const styles = css`
     width: var(--span, 100%);
     height: 6px;
     translate: 0 -50%;
-    background: #dedde4;
+    background: #918f9b;
   }
   .band {
     --offset: var(--from);
     --span: var(--length);
-    background: #ff7842;
+    background: #782600;
+  }
+  b,
+  strong {
+    /* Separate the anchor and thumb from both fills without shifting their centers. */
+    outline: 2px solid white;
   }
   b {
     --offset: var(--anchor);
@@ -140,6 +145,10 @@ export const styles = css`
     }
     .band {
       background: Highlight;
+    }
+    b,
+    strong {
+      outline-color: Canvas;
     }
     button {
       border: 1px solid ButtonText;

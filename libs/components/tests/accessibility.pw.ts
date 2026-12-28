@@ -264,6 +264,62 @@ test.describe('NFR-006 touch and non-drag controls', () => {
   }
 });
 
+function luminance(color: string): number {
+  const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+
+  if (!match) throw new Error(`Expected an opaque sRGB color, received ${color}`);
+  const [red, green, blue] = match.slice(1).map((channel) => {
+    const value = Number(channel) / 255;
+
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function expectContrast(first: string, second: string): void {
+  const [dark, light] = [luminance(first), luminance(second)].sort((a, b) => a - b);
+  const ratio = (light + 0.05) / (dark + 0.05);
+
+  expect(ratio, `${first} against ${second}`).toBeGreaterThanOrEqual(3);
+}
+
+test('NFR-002 default track, pull band and markers have 3:1 non-text contrast', async ({
+  page,
+}) => {
+  const rail = await openSlider(page, 'horizontal');
+  const band = rail.locator('.band');
+
+  await rail.press('End');
+
+  await expect(band).toBeVisible();
+
+  const surface = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const track = await rail.locator('.track').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const pull = await band.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  expectContrast(track, surface);
+  expectContrast(pull, surface);
+  expectContrast(pull, track);
+
+  for (const selector of ['strong', 'b']) {
+    const marker = rail.locator(selector);
+    const [fill, edge] = await marker.evaluate((el) => {
+      const style = getComputedStyle(el);
+
+      return [style.backgroundColor, style.outlineColor];
+    });
+
+    await expect(marker).toHaveCSS('outline-style', 'solid');
+    await expect(marker).toHaveCSS('outline-width', '2px');
+
+    expectContrast(fill, surface);
+    expectContrast(fill, edge);
+    expectContrast(edge, track);
+    expectContrast(edge, pull);
+  }
+});
+
 test('NFR-002 forced colors preserve the thumb, track and prediction', async ({ page }) => {
   const rail = await openSlider(page, 'horizontal');
 

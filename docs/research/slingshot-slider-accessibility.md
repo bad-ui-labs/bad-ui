@@ -7,8 +7,8 @@ and [interaction suite](../../libs/components/tests/slider.pw.ts) use the built 
 
 ## Desktop browser results
 
-On macOS 26.6.2 (Apple silicon), the built library passed 42 cases in
-Google Chrome 159.0.8154.113 and 41 each in Playwright Firefox 162.0.1 and
+On macOS 26.6.2 (Apple silicon), the built library passed 43 cases in
+Google Chrome 159.0.8154.113 and 42 each in Playwright Firefox 162.0.1 and
 WebKit 27.2. All three ran headlessly. The shared suite covers form
 submission, upgrade, keyboard and pointer input, touch taps, forced colors
 and reduced motion. Chrome adds a profile-based browser zoom test and uses
@@ -35,6 +35,22 @@ the DevTools protocol for accessibility tree inspection and touch drags.
   without an offset shadow.
 
 ## Defects reproduced and corrected
+
+On the white fixture, the original track had 1.35:1 contrast and the pull
+band had 1.94:1 against the track. The default palette now meets the
+[3:1 non-text contrast threshold](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+for these adjacent colors. The browser regression checks computed colors
+without rounding. Ratios below are rounded for display.
+
+| Adjacent colors                        | Contrast |
+| -------------------------------------- | -------: |
+| Track against white                    |   3.18:1 |
+| Pull band against white                |  10.12:1 |
+| Pull band against track                |   3.18:1 |
+| Purple thumb against its white outline |   7.39:1 |
+
+The thumb and anchor have a 2px outline to separate them from both rail
+fills. Custom host backgrounds and color overrides need separate checks.
 
 A long unbroken error took 330px in a 240px field. The Launch label also
 overflowed at 160px. Feedback now wraps and the action row wraps before
