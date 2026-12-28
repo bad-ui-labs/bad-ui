@@ -21,5 +21,6 @@
       "inputs": ["default", "^default", "{workspaceRoot}/tsconfig.base.json"]
     },
     "build": { "cache": true, "dependsOn": ["^build"] }
-  }
+  },
+  "analytics": false
 }
