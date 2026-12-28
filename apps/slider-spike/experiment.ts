@@ -89,7 +89,16 @@ export function experiment(
     throw new RangeError('Energy loss must be an integer from 0 to 100');
   }
 
-  return (anchor, from, travel) => {
+  const { scope = 'final', deceleration } = braking;
+
+  if (!Number.isFinite(deceleration) || deceleration < 0.25 || deceleration > 1.5) {
+    throw new RangeError('Deceleration must be between 0.25 and 1.5');
+  }
+  const resistance = scope === 'distance' ? deceleration : 1;
+
+  return (anchor, from, launch) => {
+    const travel = launch / resistance;
+
     if (!Number.isFinite(travel)) throw new RangeError('Travel must be finite');
     if (!travel) return baseline(anchor, from, travel);
     const speed = Math.sqrt(Math.abs(travel));
@@ -98,8 +107,14 @@ export function experiment(
     const retract = stretch / speed;
     const path = lossPercent ? dampedPath(anchor, travel, (100 - lossPercent) / 100) : null;
     const elapsed = retract + (path?.elapsed ?? speed);
-    const freeDuration = 45 * Math.sqrt(stretch + Math.abs(travel));
-    const originalMs = Math.max(80, Math.round((freeDuration * elapsed) / (retract + speed)));
+    // D = v² / (2a). Scale the time unit with distance to keep launch speed fixed.
+    const freeDuration = 45 * Math.sqrt(stretch + Math.abs(launch));
+    const launchSpeed = Math.sqrt(Math.abs(launch));
+    const launchTime = stretch / launchSpeed + launchSpeed;
+    const originalMs =
+      scope === 'distance' && elapsed > 0
+        ? (Math.max(80, freeDuration) * elapsed) / (launchTime * Math.sqrt(resistance))
+        : Math.max(80, Math.round((freeDuration * elapsed) / launchTime));
     const peakSpeed = (2 * speed * elapsed) / originalMs;
     const turns = path?.turns ?? baseline(anchor, from, travel).turns;
     const end = path?.end ?? reflect(anchor + travel);
@@ -107,15 +122,22 @@ export function experiment(
     const lastDirection = Math.sign(travel) * (turns % 2 ? -1 : 1);
     const lastStart = turns === 0 ? anchor : lastDirection > 0 ? 0 : 100;
     const lastLeg = Math.sqrt(Math.abs(end - lastStart));
-    const lastLegMs = elapsed ? originalMs * Math.min(1, lastLeg / elapsed) : 0;
-    const clock = brakingClock(originalMs, lastLegMs, braking);
+    const interval = scope === 'final' ? lastLeg : elapsed - retract;
+    const intervalMs = elapsed ? originalMs * Math.min(1, interval / elapsed) : 0;
+    // Distance already accounts for resistance. Applying it twice would distort speed.
+    const clock = brakingClock(originalMs, intervalMs, {
+      curve: braking.curve,
+      deceleration: scope === 'distance' ? 1 : deceleration,
+    });
     const duration = clock.duration;
     const impacts =
       effect === 'bounce' && path
         ? path.legs
             .slice(0, turns)
             .reverse()
-            .map((leg) => (elapsed ? originalMs * ((retract + leg.until) / elapsed) : 0))
+            .map((leg) =>
+              clock.timeAt(elapsed ? originalMs * ((retract + leg.until) / elapsed) : 0),
+            )
         : [];
     const lastHit = impacts[0];
     const recoveryScale =

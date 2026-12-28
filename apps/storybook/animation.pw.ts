@@ -4,7 +4,7 @@ const url = '/iframe.html?id=controls-slingshot-slider--animation-playground&vie
 
 test('FR-002 Slow finish keeps the preview until the exponential landing', async ({ page }) => {
   const braking = page.getByRole('combobox', { name: 'Braking' });
-  const strength = page.getByLabel(/Deceleration/);
+  const strength = page.getByLabel(/Deceleration \(/);
   const card = page.locator('trial-slider').last();
   const status = page.locator('trial-slider + output').last();
   const now = new Date();
@@ -33,6 +33,27 @@ test('FR-002 Slow finish keeps the preview until the exponential landing', async
   await strength.press('ArrowRight');
 
   await expect(page.getByText('50 → 5 · 627 ms · Hits: 1')).toBeVisible();
+});
+
+test('FR-002 scope updates the forecast and commits the new landing once', async ({ page }) => {
+  const scope = page.getByLabel('Deceleration scope');
+  const cards = page.locator('trial-slider');
+  const status = page.locator('trial-slider + output').last();
+
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Slow finish' }).click();
+  await scope.selectOption('flight');
+
+  await expect(cards.last()).toHaveJSProperty('previewValue', 5);
+
+  await scope.selectOption('distance');
+
+  await expect(cards.first()).toHaveJSProperty('previewValue', 0);
+  await expect(cards.last()).toHaveJSProperty('previewValue', 71);
+
+  await page.getByRole('button', { name: 'Launch all' }).click();
+
+  await expect(status).toHaveText('Value: 71 · Changes: 1', { timeout: 8000 });
 });
 
 test('FR-002 compare identical launches and commit only at landing', async ({ page }) => {

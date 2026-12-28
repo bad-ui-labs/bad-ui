@@ -125,6 +125,47 @@ test('FR-001 fine adjustment can aim at every step without crossing an edge', ()
 });
 
 for (const curve of ['constant', 'exponential'] as const) {
+  test(`${curve} retimes impacts independently from landing distance (FR-002)`, () => {
+    const settings = { curve, deceleration: 0.5 };
+    const final = experiment(5, 'bounce', settings)(50, 0, 150);
+    const flight = experiment(5, 'bounce', { ...settings, scope: 'flight' })(50, 0, 150);
+    const distance = experiment(5, 'bounce', { ...settings, scope: 'distance' })(50, 0, 150);
+
+    expect(flight).toMatchObject({ target: 5, turns: 1 });
+    expect(distance).toMatchObject({ target: 71, turns: 3 });
+    expect(flight.sample(100 / flight.duration)).toEqual(final.sample(100 / final.duration));
+    expect(flight.sample(247 / flight.duration).position).toBeLessThan(
+      final.sample(247 / final.duration).position,
+    );
+
+    for (const plan of [flight, distance]) {
+      const frames = Array.from({ length: 10001 }, (_, i) => plan.sample(i / 10000));
+      const hits = frames.filter(
+        (frame, i) => frame.axisScale < 1 && frames[i - 1]?.axisScale === 1,
+      );
+
+      expect(hits).toHaveLength(plan.turns);
+
+      for (const hit of hits) {
+        expect(Math.min(hit.position, 100 - hit.position)).toBeLessThan(0.5);
+      }
+
+      expect(Math.round(plan.sample(1).position)).toBe(plan.target);
+    }
+  });
+
+  test(`${curve} preserves full-loss recovery and mirrored landings`, () => {
+    for (const scope of ['flight', 'distance'] as const) {
+      const settings = { curve, scope, deceleration: 0.5 };
+      const full = experiment(100, 'bounce', settings)(50, 100, -150);
+      const elastic = experiment(0, 'plain', settings)(50, 100, -150);
+
+      expect(full.sample(1)).toMatchObject({ position: 0, axisScale: 0.65 });
+      expect(full.recoveryScale?.(180)).toBe(1);
+      expect(elastic.target).toBe(scope === 'flight' ? 100 : 50);
+    }
+  });
+
   test(`${curve} slows continuously after the same impact at every setting`, () => {
     const original = experiment(5, 'bounce')(50, 0, 150);
 

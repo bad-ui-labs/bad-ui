@@ -94,6 +94,7 @@ function playground() {
   let loss = 50;
   let curve: Braking['curve'] = 'constant';
   let deceleration = 1;
+  let scope: NonNullable<Braking['scope']> = 'final';
   let axis: 'horizontal' | 'vertical' = 'horizontal';
 
   function range(
@@ -125,11 +126,12 @@ function playground() {
     loss = 5;
     curve = 'exponential';
     deceleration = 0.5;
+    scope = 'final';
     draw();
   }
 
   function draw() {
-    const braking = { curve, deceleration };
+    const braking = { curve, deceleration, scope };
     const plans = [
       baseline,
       experiment(0, 'plain', braking),
@@ -186,7 +188,32 @@ function playground() {
               <option value="exponential">Exponential</option>
             </select>
           </label>
-          <span>Lower Deceleration for a longer finish. Original stays unchanged.</span>
+          <label
+            >Deceleration scope
+            <select
+              .value=${live(scope)}
+              @change=${(event: Event) => {
+                const value = (event.target as HTMLSelectElement).value;
+
+                scope = value === 'distance' || value === 'flight' ? value : 'final';
+                draw();
+              }}
+            >
+              <option value="final">Final segment</option>
+              <option value="flight">Entire flight</option>
+              <option value="distance">Entire flight + landing distance</option>
+            </select>
+          </label>
+          <span
+            >${
+              scope === 'distance'
+                ? 'Lower Deceleration increases travel and can add hits.'
+                : scope === 'flight'
+                  ? 'Impact times can change. Landing stays fixed.'
+                  : 'Only the finish changes.'
+            }
+            Original stays unchanged.</span
+          >
         </div>
         <div class="actions launch-controls">
           <button class="run" @click=${() => lanes.forEach((row) => row.launch(pull))}>
@@ -209,8 +236,9 @@ function playground() {
             </select></label
           >
           <span
-            >Travel: ${pull * force} · Speed retained:
-            ${Math.round(Math.sqrt(1 - loss / 100) * 100)}%</span
+            >Travel:
+            ${Number(((pull * force) / (scope === 'distance' ? deceleration : 1)).toFixed(2))} ·
+            Speed retained: ${Math.round(Math.sqrt(1 - loss / 100) * 100)}%</span
           >
         </div>
         <p class="pull-guide">

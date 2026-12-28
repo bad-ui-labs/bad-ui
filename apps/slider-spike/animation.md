@@ -55,7 +55,7 @@ depends on the next browser frame.
 
 Select **Slow finish**, then **Launch all**. Watch Energy loss with Pull
 100%, Force 1.5 and loss 5%. Switch Braking or Deceleration and launch again.
-Each run hits 100 at about 247 ms and lands at 5.
+With the default **Final segment** scope each run hits 100 at about 247 ms and lands at 5.
 
 | Braking     | Deceleration | Time after impact | Total   |
 | ----------- | ------------ | ----------------- | ------- |
@@ -65,14 +65,32 @@ Each run hits 100 at about 247 ms and lands at 5.
 | Exponential | 0.5×         | 1758 ms           | 2005 ms |
 
 The first table uses the default Constant curve at 1×. Only Original ignores
-both controls. Deceleration divides the duration of the final leg, preserving
+all braking controls. In Final segment, Deceleration divides the duration of the final leg, preserving
 the incoming speed and the landing. At 1× the base curve brakes uniformly.
 Other multipliers redistribute braking over time. Exponential uses a
 normalized exponential clock that approaches the target gradually and ends
 at a finite time. Commit still happens at the end, even if the last few
 pixels are hard to see. A full-loss hit has no remaining leg to retime.
 
-For the multi-bounce preset, travel is 360. Reaching 100 spends 50. Half
+### Compare scopes
+
+Select Slow finish once, then switch scope between launches. Original always
+uses the unscaled travel. The other lanes accelerate back to the anchor before braking.
+
+| Scope                            | What changes                              | Energy loss hits | Landing |
+| -------------------------------- | ----------------------------------------- | ---------------- | ------- |
+| Final segment                    | Timing after the last reflection          | 1                | 5       |
+| Entire flight                    | Timing from the anchor, including impacts | 1                | 5       |
+| Entire flight + landing distance | Timing and stopping distance              | 3                | 71      |
+
+The distance model divides signed travel by Deceleration before applying
+impact losses. At 0.5×, 150 becomes 300. Each impact retains 95% of unused
+travel, leaving 237.5, 130.625 and 29.09375 units respectively. The slider
+finishes at 70.90625. This makes resistance part of aiming. The timing-only
+model keeps the same target when tuning the animation. Exponential reshapes
+time in both models without changing the selected distance.
+
+For the multi-bounce preset at default settings, travel is 360. Reaching 100 spends 50. Half
 of 310 remains, so the thumb travels 100 back to zero. Half of the remaining
 55 gives 27.5. Round once to 28. A larger loss can lead to a **higher**
 landing when less travel remains on a descending leg.
