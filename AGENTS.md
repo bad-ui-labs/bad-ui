@@ -24,11 +24,15 @@ an undocumented side effect is a bug.
   display credentials or commit them. Redact sensitive output.
 - Report the outcome, failures and changes after execution. Showing commands
   does not itself require a confirmation pause. Respect approval requirements.
+- Reuse recent file reads and check results while their inputs are unchanged.
+  Keep command output focused on summaries and actionable errors. Prefer
+  GitHub check summaries over repeated CI logs.
 
 ## Development conventions
 
 - From the repository root, use the Node.js version in [.nvmrc](.nvmrc)
-  and the pnpm version pinned in [package.json](package.json). Run
+  and the pnpm version pinned in [package.json](package.json). For setup
+  or after dependency changes, run
   `pnpm install --frozen-lockfile` and `pnpm exec nx show projects`.
   Expect `bad-ui`, `components`, `slider-spike` and `storybook`.
 - Place applications in `apps/*` and libraries in `libs/*`. Extend
@@ -57,23 +61,18 @@ an undocumented side effect is a bug.
 
 ## Verification
 
-- After installing dependencies, run `pnpm test` from the repository root
-  for a single Vitest run in Node. Use `pnpm test:watch` during development
-  or `pnpm test tests/workspace.test.ts` for one file. A failing assertion
-  prints the test name and exits nonzero in single-run mode.
-- Run `pnpm test:types` separately to type-check `tests/**/*.test.ts`.
-  Browser and framework integration tests will need their own environments.
-
-- Run `pnpm lint` and `pnpm format:check` from the root. Both are read-only.
-  Use `pnpm exec prettier --write <file>` for a focused fix. `pnpm format`
-  rewrites all supported workspace files.
-
-- During bootstrap, inspect the diff and run `git diff --check` before staging
-  or `git diff --cached --check` after staging. For documentation, verify
-  relative links and confirm instructions work from the repository root.
-- Once tooling exists, inspect the actual scripts and Nx targets. Run the
-  relevant formatting, lint, type, test and build checks for affected projects.
-  Report what passed, what failed and what could not run.
+- Rely on [lint-staged](.lintstagedrc.json) for ESLint and Prettier on
+  matching staged files. Skip duplicate manual checks before committing.
+  Run them directly when hooks are unavailable, coverage differs, rules
+  change or a failure needs investigation.
+- During development, run the smallest relevant test or Nx target. Before
+  pushing code, cover affected type checks, templates, tests, builds and
+  browser tests. For changes spanning projects, use
+  `pnpm exec nx affected --base=main -t test:types check:templates test build e2e`.
+  Leave comprehensive workspace verification to CI.
+- Review the diff and run `git diff --cached --check` after staging. For
+  documentation-only changes, verify changed links and commands and skip
+  unrelated builds and tests. Report failures and any unverified behavior.
 - Add regression coverage for bug fixes. For form components, test user input,
   programmatic updates, reset, validation, touched and disabled states. Check
   that writing a value from the form does not emit a second change back to it.
