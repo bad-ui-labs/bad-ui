@@ -12,6 +12,10 @@ export const styles = css`
     display: none;
   }
   header,
+  #error {
+    overflow-wrap: anywhere;
+  }
+  header,
   footer {
     display: flex;
     align-items: center;
@@ -109,7 +113,7 @@ export const styles = css`
     height: 46px;
   }
   button.launch {
-    flex: 1;
+    flex: 1 0 auto;
     background: var(--accent);
     color: white;
     font-size: 16px;
@@ -124,5 +128,21 @@ export const styles = css`
   :focus-visible {
     outline: 3px solid #ae3700;
     outline-offset: 4px;
+  }
+  @media (forced-colors: active) {
+    /* Preserve the track and thumb against the user's canvas. */
+    .track,
+    .band,
+    b,
+    strong {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    .band {
+      background: Highlight;
+    }
+    button {
+      border: 1px solid ButtonText;
+    }
   }
 `;
