@@ -1,0 +1,70 @@
+/** A single atomic change to the range, current value or reset baseline. */
+export interface SliderConfiguration {
+  min?: number;
+  max?: number;
+  step?: number;
+  value?: number;
+  defaultValue?: number;
+}
+
+export const defaults = { min: 0, max: 100, step: 1 };
+export type Bounds = typeof defaults;
+
+// Convert the decimal spelling (including exponent notation) to whole units.
+function decimals(value: number) {
+  const [base, exponent = '0'] = String(value).split('e');
+
+  return Math.max(0, (base.split('.')[1]?.length ?? 0) - Number(exponent));
+}
+
+function units(value: number, places: number) {
+  const [base, exponent = '0'] = String(value).split('e');
+  const digits = base.replace('.', '');
+  const shift = places + Number(exponent) - (base.split('.')[1]?.length ?? 0);
+
+  return BigInt(digits) * 10n ** BigInt(shift);
+}
+
+export function makeRange({ min, max, step }: Bounds) {
+  if (![min, max, step].every(Number.isFinite) || min >= max || step <= 0) return;
+  const places = Math.max(decimals(min), decimals(max), decimals(step));
+  const start = units(min, places);
+  const stride = units(step, places);
+  const span = units(max, places) - start;
+  const count = Number(span / stride);
+
+  if (span % stride || !Number.isSafeInteger(count)) return;
+
+  function at(index: number) {
+    const bounded = Math.max(0, Math.min(count, index));
+
+    return Number(`${start + BigInt(bounded) * stride}e-${places}`);
+  }
+
+  if (at(1) === min || at(count - 1) === max) return;
+
+  function indexOf(value: number) {
+    if (value <= min) return 0;
+    if (value >= max) return count;
+    const precision = Math.max(places, decimals(value));
+    const scale = 10n ** BigInt(precision - places);
+    const offset = units(value, precision) - start * scale;
+    const width = stride * scale;
+
+    // Round nonnegative offsets once, including ties above a negative minimum.
+    return Number((2n * offset + width) / (2n * width));
+  }
+
+  return {
+    min,
+    max,
+    step,
+    count,
+    at,
+    indexOf,
+    snap: (value: number) => at(indexOf(value)),
+    position: (value: number) => 100 * (indexOf(value) / count),
+    landing: (position: number) => at(Math.round((position * count) / 100)),
+    midpoint: at(Math.ceil(count / 2)),
+  };
+}

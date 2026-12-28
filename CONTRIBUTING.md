@@ -83,10 +83,13 @@ in [tsconfig.json](libs/components/tsconfig.json). Keep tests and stories
 outside their import graph. Each compilation clears the package's dedicated
 `dist/` directory first. Nx restores the declared output on a build cache hit.
 
-`components:test` depends on the build. Its local consumer checks the package
-subpath with TypeScript and Node using package self-reference. The first entry
-exports the `SliderConfiguration` type only. The runtime module stays empty
-until [#47](https://github.com/bad-ui-labs/bad-ui/issues/47) adds the element.
+`components:test` builds the package, checks the consumer types and motion
+model in Node, and runs Playwright against the built slider in Google Chrome.
+Install Chrome locally for this target. To try the library after building,
+run `pnpm --dir libs/components exec vite --host 127.0.0.1 --port 6017 --strictPort`
+and open [the browser fixture](http://127.0.0.1:6017/tests/fixture.html).
+Rebuild after source changes. The fixture imports
+`@bad-ui-labs/components/slingshot-slider` and uses automatic registration.
 Packed consumer checks belong to [#38](https://github.com/bad-ui-labs/bad-ui/issues/38).
 
 ### Readability
