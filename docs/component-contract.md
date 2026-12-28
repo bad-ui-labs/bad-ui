@@ -68,6 +68,12 @@ overwrite a newer value, even if it completes after the control is enabled again
   change. The host controls its own notifications and form flags. An explicit
   same-value write or reset must still interrupt motion. Where a binding skips
   equal values, provide a command or signal that conveys the interruption.
+- **Related inputs:** when a value or reset baseline depends on a new range,
+  use the control's atomic update operation if available. For example, slider
+  adapters call [`configure()`](specs/slingshot-slider.md#atomic-configuration)
+  once per related update. Normalize against the accepted new range. A rejected
+  transaction leaves the ongoing interaction untouched. Standalone value
+  writes retain the immediate interruption behavior above.
 - **Reset:** use the host's reset value when supplied, otherwise restore the
   default. Clear transient state without emitting a user commit.
 - **Disabled:** clear existing focus and prevent keyboard, pointer and

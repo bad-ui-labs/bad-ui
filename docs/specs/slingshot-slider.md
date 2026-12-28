@@ -68,6 +68,72 @@ Defer difficulty presets to the library move. Pull, curve
 and scope selectors remain playground controls. Decide package paths and
 adapter signatures in their respective integration work.
 
+### Atomic configuration
+
+Use `configure(update: SliderConfiguration): boolean` to change the range
+and its dependent values in one synchronous operation. Angular and React
+adapters must collect related inputs from one render and call this method
+once with the raw numbers, regardless of binding order.
+
+```ts
+interface SliderConfiguration {
+  min?: number;
+  max?: number;
+  step?: number;
+  value?: number;
+  defaultValue?: number;
+}
+
+const accepted = slider.configure({
+  min: 200,
+  max: 210,
+  step: 5,
+  value: 205,
+  defaultValue: 200,
+});
+```
+
+1. Start with the accepted configuration. Include any pending range writes
+   from the [range batch](#atomic-range-updates), then apply the supplied
+   fields. Explicit fields win, including zero. Consume the pending batch
+   on either outcome so its queued callback cannot replay it.
+2. Validate the complete range and require every supplied number to be
+   finite. On failure, return `false` and discard the entire update. Restore
+   any staged attributes. Keep the previous range, commit, baseline, form
+   entry and active interaction intact. Emit no events.
+3. On success, snap the raw value and baseline independently against the
+   **new** range exactly once. For omitted values use the prior commit and
+   baseline respectively. A changed range or an explicit `value` (even the
+   same value) cancels pending interaction. A baseline-only update leaves
+   the current commit and flight alone.
+4. Publish the range, commit, baseline, form entry and validity together
+   before notifying listeners of a cleared preview. Return `true` without
+   emitting a user `change`. No intermediate clamped value is observable.
+
+Individual `value` and `defaultValue` writes still apply immediately against
+the active range, even while range fields are pending. They do not join a
+range batch retroactively. Use `configure()` whenever they depend on a new range.
+
+#### Acceptance checks for HTML, Angular and React
+
+Start each case with a named slider at 75, baseline 25 and range (0, 100, 1).
+For adapters, exercise the corresponding bindings in one render.
+
+- **FR-003, FR-005, FR-006.** Apply the example above with values first and
+  again with range fields first. Both orders yield 205 immediately and one
+  form entry of `"205"`. Reset restores 200. Repeat with only `defaultValue: 205`
+  alongside the new range. Expect commit 200 and reset to 205. No user change.
+- **FR-003, FR-008.** During flight, repeat the example with step 3. Expect
+  rejection, unchanged preview and original flight, and no partial writes
+  after the microtask. Repeat with a valid range and a non-finite baseline.
+- **FR-002, FR-008.** Stage `min = 200`, then call the example without `min`
+  during flight. The preview-clear listener sees 205 and baseline 200.
+  Wait past the queued update and original landing. Expect no stale commit.
+- **FR-003, FR-008.** During separate flights, write `value = 75` directly
+  and call `configure({ value: 75 })`. Both cancel synchronously without
+  a user change. Calling `configure({ defaultValue: 0 })` alone preserves
+  the flight and makes the next reset restore zero.
+
 ### Atomic range updates
 
 Validate the initial `min`, `max` and `step` attributes together, using defaults
@@ -75,7 +141,7 @@ for omitted fields. After initialization, the first range write queues a
 microtask. Collect property and attribute writes until that microtask runs.
 The last write to each field wins. Removing an attribute requests its default.
 Keep the active range and form value unchanged while staging range changes.
-Adapters must deliver related changes in one synchronous batch.
+This automatic batch covers only `min`, `max` and `step`.
 
 - Validate the complete candidate once, using the active range for unchanged
   fields. On success, apply all three settings together. For a changed range,
