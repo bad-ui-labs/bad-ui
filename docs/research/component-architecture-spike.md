@@ -39,7 +39,7 @@ to the rail after landing.
 ### #20 and #21 · Contract and fixture
 
 The [draft contract](../component-contract.md) separates a tentative preview
-from a committed form value. The [Slingshot Slider](../specs/slingshot-slider.md)
+from a committed form value. The [Slingshot Slider](../specs/slingshot-slider-spike.md)
 exercises interruption, bounce, pointer capture and keyboard completion.
 The fixture starts and resets at 50 and admits every integer from 0 through 100. The host minimum of 60 is a validation rule. Zero is a value. Empty
 and nullable slider models were outside the comparison.

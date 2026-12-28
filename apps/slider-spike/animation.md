@@ -3,7 +3,7 @@
 Run `pnpm storybook` from the workspace root and open
 [Animation Playground](http://127.0.0.1:6006/?path=/story/controls-slingshot-slider--animation-playground).
 This private experiment informs [#45](https://github.com/bad-ui-labs/bad-ui/issues/45).
-The original stories still use the [spike specification](../../docs/specs/slingshot-slider.md).
+The original stories still use the [spike specification](../../docs/specs/slingshot-slider-spike.md).
 
 ## Compare the same gesture
 
