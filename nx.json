@@ -2,6 +2,8 @@
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "plugins": [{ "plugin": "@nx/eslint/plugin", "options": { "cwd": "workspaceRoot" } }],
   "namedInputs": {
+    "default": ["{projectRoot}/**/*", "nodeRuntime"],
+    "nodeRuntime": ["{workspaceRoot}/.nvmrc", { "runtime": "node --version" }],
     "lintShared": [
       "{workspaceRoot}/eslint.config.mjs",
       "{workspaceRoot}/tools/eslint/**/*",
@@ -14,13 +16,13 @@
       "inputs": ["...", "lintShared"],
       "options": { "args": ["--max-warnings=0"] }
     },
-    "test": { "cache": true },
-    "test:types": { "cache": true },
+    "test": { "cache": true, "inputs": ["default", "^default"] },
+    "test:types": { "cache": true, "inputs": ["default", "^default"] },
     "check:templates": {
       "cache": true,
       "inputs": ["default", "^default", "{workspaceRoot}/tsconfig.base.json"]
     },
-    "build": { "cache": true, "dependsOn": ["^build"] }
+    "build": { "cache": true, "dependsOn": ["^build"], "inputs": ["default", "^default"] }
   },
   "analytics": false
 }

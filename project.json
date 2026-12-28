@@ -2,6 +2,9 @@
   "$schema": "./node_modules/nx/schemas/project-schema.json",
   "name": "bad-ui",
   "targets": {
+    "test": {
+      "inputs": ["default", "^default", "{workspaceRoot}/libs/components/project.json"]
+    },
     "lint": {
       "command": "eslint . --ignore-pattern 'apps/**' --ignore-pattern 'libs/**'",
       "inputs": ["default", "lintShared"]

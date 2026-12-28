@@ -61,6 +61,11 @@ The `lintShared` input in [nx.json](nx.json) includes these rules, the flat
 config and the base tsconfig in each lint cache key. When adding a project,
 check that `pnpm exec nx show projects --with-target=lint` includes it.
 
+The shared `default` input includes `nodeRuntime`. Changing `.nvmrc` selects
+projects for affected checks. The output of `node --version` also contributes
+to the cache key. Include `nodeRuntime` when replacing `default` with a custom
+source list for a Node-dependent target.
+
 ### Components library
 
 Run the library checks from the repository root.
@@ -75,7 +80,8 @@ pnpm exec nx show projects --affected --files=libs/components/src/slingshot-slid
 The private [components package](libs/components/package.json) emits browser
 ES modules and declarations in `libs/components/dist/`. List production entries
 in [tsconfig.json](libs/components/tsconfig.json). Keep tests and stories
-outside their import graph. Nx restores the declared output on a build cache hit.
+outside their import graph. Each compilation clears the package's dedicated
+`dist/` directory first. Nx restores the declared output on a build cache hit.
 
 `components:test` depends on the build. Its local consumer checks the package
 subpath with TypeScript and Node using package self-reference. The first entry

@@ -5,6 +5,8 @@
   "sourceRoot": "libs/components/src",
   "namedInputs": {
     "componentsSources": [
+      "nodeRuntime",
+      "{projectRoot}/clean.mjs",
       "{projectRoot}/src/**/*",
       "{projectRoot}/package.json",
       "{projectRoot}/project.json",

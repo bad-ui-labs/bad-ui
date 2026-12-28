@@ -12,7 +12,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node clean.mjs && tsc -p tsconfig.json",
     "test:types": "tsc -p tsconfig.json --noEmit",
     "test": "tsc -p tests/tsconfig.json && node --test tests/consumer.ts"
   }

@@ -1,5 +1,9 @@
 import { strict as assert } from 'node:assert';
-import { readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execPath } from 'node:process';
 import { test } from 'node:test';
 
 test('the slider subpath resolves to the built ES module', async () => {
@@ -21,4 +25,32 @@ test('the build only ships library ES modules and declarations', async () => {
     assert.doesNotMatch(entry.name, /^(apps?|tests?|stories|fixtures?)$|\.(test|spec|stories)\./);
     if (entry.isFile()) assert.match(entry.name, /\.(js|d\.ts)$/);
   }
+});
+
+test('a rebuild drops obsolete modules and declarations', async (context) => {
+  const root = await mkdtemp(join(tmpdir(), 'bad-ui-build-'));
+  const cwd = join(root, 'libs', 'components');
+  const dist = join(cwd, 'dist');
+  const build = () => execFileSync(execPath, ['--run', 'build'], { cwd });
+
+  context.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(cwd, { recursive: true });
+  await cp(
+    new URL('../../../tsconfig.base.json', import.meta.url),
+    join(root, 'tsconfig.base.json'),
+  );
+  for (const file of ['package.json', 'clean.mjs', 'tsconfig.json', 'src']) {
+    await cp(new URL(`../${file}`, import.meta.url), join(cwd, file), { recursive: true });
+  }
+
+  build();
+  const clean = await readdir(dist, { recursive: true });
+
+  for (const file of ['obsolete.js', 'obsolete.d.ts']) {
+    await writeFile(join(dist, 'slingshot-slider', file), 'export {};');
+  }
+  build();
+  const rebuilt = await readdir(dist, { recursive: true });
+
+  assert.deepEqual(rebuilt.sort(), clean.sort());
 });
