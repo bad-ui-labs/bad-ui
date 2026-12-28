@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-const url = '/iframe.html?id=controls-slingshot-slider--animation-playground&viewMode=story';
+const url = '/animation.html';
+
+test.use({ reducedMotion: 'no-preference' });
 
 test('FR-002 Slow finish keeps the preview until the exponential landing', async ({ page }) => {
   const braking = page.getByRole('combobox', { name: 'Braking' });

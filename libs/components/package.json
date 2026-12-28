@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
+    "@storybook/web-components-vite": "11.1.0",
     "vite": "8.4.5"
   }
 }

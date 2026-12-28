@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html, render } from 'lit';
-import './lit';
-import './demo.css';
+import './index.js';
 
 const meta = {
   title: 'Controls/Slingshot Slider',
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'padded' },
 } satisfies Meta;
 
 export default meta;
@@ -17,25 +16,36 @@ function example(
   options: { disabled?: boolean; min?: number; start?: number; interrupt?: boolean } = {},
 ): HTMLElement {
   const card = document.createElement('article');
-  const slider = document.createElement('lit-slider');
-
-  slider.dataset.min = String(options.min ?? 0);
-  slider.value = options.start ?? 50;
-  slider.disabled = options.disabled ?? false;
+  const slider = document.createElement('bad-slingshot-slider');
   const status = document.createElement('output');
   let changes = 0;
+
+  card.style.maxWidth = '42rem';
+  slider.name = 'distance';
+  slider.defaultValue = 50;
+  slider.value = options.start ?? 50;
+  slider.disabled = options.disabled ?? false;
+  const validate = (): void => {
+    slider.setCustomValidity(
+      options.min !== undefined && slider.value < options.min
+        ? `Land at ${options.min} or higher.`
+        : '',
+    );
+  };
   const report = (event: string): void => {
     status.textContent = `Value: ${slider.value} · Preview: ${slider.previewValue ?? '—'} · Changes: ${changes} · Last: ${event}`;
   };
 
   slider.addEventListener('change', () => {
     changes++;
+    validate();
     report('change');
   });
   slider.addEventListener('preview-change', () => report('preview-change'));
   slider.addEventListener('focus-exit', () => report('focus-exit'));
   const reset = (): void => {
-    slider.reset();
+    slider.form?.reset();
+    validate();
     report('reset');
   };
   const interrupt = (): void => {
@@ -43,19 +53,40 @@ function example(
     report('host write');
   };
 
+  validate();
   report('ready');
   render(
     html`<h1>Slingshot Slider</h1>
       <p>${description}</p>
-      <div class="demo-grid">
-        <section>
-          ${slider} ${status}
-          <div class="actions">
-            <button @click=${reset}>Reset</button>
-            ${options.interrupt ? html`<button @click=${interrupt}>Write 25</button>` : null}
-          </div>
-        </section>
-      </div>`,
+      <form>
+        ${slider} ${status}
+        <p>
+          <button type="button" @click=${reset}>Reset</button>
+          ${options.interrupt ? html`<button type="button" @click=${interrupt}>Write 25</button>` : null}
+        </p>
+      </form>
+      <label
+        >Track
+        <select
+          @change=${(event: Event) => {
+            slider.orientation =
+              (event.target as HTMLSelectElement).value === 'vertical' ? 'vertical' : 'horizontal';
+          }}
+        >
+          <option>horizontal</option>
+          <option>vertical</option>
+        </select>
+      </label>
+      <label
+        >Force (×)
+        <select
+          @change=${(event: Event) => {
+            slider.force = Number((event.target as HTMLSelectElement).value);
+          }}
+        >
+          ${[0.25, 0.5, 1, 2, 4].map((force) => html`<option ?selected=${force === 1}>${force}</option>`)}
+        </select>
+      </label>`,
     card,
   );
 

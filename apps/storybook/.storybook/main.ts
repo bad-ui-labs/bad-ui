@@ -2,5 +2,5 @@ import type { StorybookConfig } from '@storybook/web-components-vite';
 
 export default {
   framework: '@storybook/web-components-vite',
-  stories: ['../../slider-spike/*.stories.ts'],
+  stories: ['../../../libs/components/src/**/*.stories.ts'],
 } satisfies StorybookConfig;
