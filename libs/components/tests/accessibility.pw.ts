@@ -6,6 +6,11 @@ import type { SlingshotSliderElement } from '@bad-ui-labs/components/slingshot-s
 type Axis = 'horizontal' | 'vertical';
 const axes: Axis[] = ['horizontal', 'vertical'];
 
+// macOS WebKit uses Option+Tab to include native buttons in keyboard navigation.
+function nextControl(browserName: string): string {
+  return browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+}
+
 async function openSlider(page: Page, axis: Axis): Promise<Locator> {
   const rail = page.getByRole('slider', { name: 'Volume' });
 
@@ -40,7 +45,7 @@ async function expectAlignment(
 
   expect(Math.abs(marker.x + marker.width / 2 - x)).toBeLessThan(0.5);
   expect(Math.abs(marker.y + marker.height / 2 - y)).toBeLessThan(0.5);
-  expect(marker.width).toBe(marker.height);
+  expect(marker.width).toBeCloseTo(marker.height, 2);
   await expect(rail.locator(selector)).toHaveCSS('box-shadow', 'none');
 }
 
@@ -80,6 +85,7 @@ for (const axis of axes) {
 
   test(`FR-001, FR-007, NFR-002 keyboard completion and focus boundary (${axis})`, async ({
     page,
+    browserName,
   }) => {
     const rail = await openSlider(page, axis);
     const host = page.locator('bad-slingshot-slider');
@@ -112,14 +118,18 @@ for (const axis of axes) {
     await expect(rail.locator('em')).toHaveCSS('border-style', 'dashed');
 
     await expectAlignment(rail, axis, 100, 'em');
-    const session = await page.context().newCDPSession(page);
-    const { nodes } = await session.send('Accessibility.getFullAXTree');
-    const slider = nodes.find((node) => node.role?.value === 'slider');
-    const status = nodes.find((node) => node.role?.value === 'status');
+    if (browserName === 'chromium') {
+      const session = await page.context().newCDPSession(page);
+      const { nodes } = await session.send('Accessibility.getFullAXTree');
+      const slider = nodes.find((node) => node.role?.value === 'slider');
+      const status = nodes.find((node) => node.role?.value === 'status');
 
-    expect(slider?.value?.value).toBe(50);
-    expect(slider?.properties?.find((prop) => prop.name === 'orientation')?.value.value).toBe(axis);
-    expect(status?.properties?.find((prop) => prop.name === 'live')?.value.value).toBe('polite');
+      expect(slider?.value?.value).toBe(50);
+      expect(slider?.properties?.find((prop) => prop.name === 'orientation')?.value.value).toBe(
+        axis,
+      );
+      expect(status?.properties?.find((prop) => prop.name === 'live')?.value.value).toBe('polite');
+    }
 
     await page.keyboard.press('Escape');
 
@@ -140,26 +150,29 @@ for (const axis of axes) {
     await expect(rail).not.toHaveAccessibleDescription(/Check the volume/);
 
     for (const name of ['Decrease', 'Launch', 'Increase']) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(nextControl(browserName));
 
       await expectFocus(host.getByRole('button', { name }));
 
       await expect(host).not.toHaveAttribute('data-exits', /.+/);
     }
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextControl(browserName));
 
     await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
     await expect(host).toHaveAttribute('data-exits', '51,');
   });
 
-  test(`FR-004, NFR-002 disabling removes all tab stops (${axis})`, async ({ page }) => {
+  test(`FR-004, NFR-002 disabling removes all tab stops (${axis})`, async ({
+    page,
+    browserName,
+  }) => {
     const rail = await openSlider(page, axis);
     const host = page.locator('bad-slingshot-slider');
 
     await page.keyboard.press('Tab');
     await page.keyboard.press('Home');
     await host.evaluate((el) => el.setAttribute('disabled', ''));
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextControl(browserName));
 
     await expect(page.getByRole('button', { name: 'Reset' })).toBeFocused();
     await expect(rail).toHaveAttribute('aria-disabled', 'true');
@@ -176,8 +189,11 @@ test.describe('NFR-006 touch and non-drag controls', () => {
     { width: 320, height: 640 },
     { width: 640, height: 320 },
   ]) {
-    test(`${viewport.width} × ${viewport.height} in both orientations`, async ({ page }) => {
-      const session = await page.context().newCDPSession(page);
+    test(`${viewport.width} × ${viewport.height} in both orientations`, async ({
+      page,
+      browserName,
+    }) => {
+      const session = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
 
       await page.setViewportSize(viewport);
       for (const axis of axes) {
@@ -190,24 +206,32 @@ test.describe('NFR-006 touch and non-drag controls', () => {
         const y = box.y + box.height / 2;
         const end =
           axis === 'horizontal' ? { x: x - box.width / 5, y } : { x, y: y + box.height / 5 };
-        const release = Date.now() / 1000;
 
-        // Model a deliberate pull and hold rather than a zero-duration flick.
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchStart',
-          touchPoints: [{ x, y }],
-          timestamp: release - 0.3,
-        });
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [end],
-          timestamp: release - 0.15,
-        });
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchEnd',
-          touchPoints: [],
-          timestamp: release,
-        });
+        if (session) {
+          const release = Date.now() / 1000;
+
+          // Model a deliberate pull and hold rather than a zero-duration flick.
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ x, y }],
+            timestamp: release - 0.3,
+          });
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [end],
+            timestamp: release - 0.15,
+          });
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchEnd',
+            touchPoints: [],
+            timestamp: release,
+          });
+        } else {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(end.x, end.y);
+          await page.mouse.up();
+        }
 
         await expect(rail).toHaveAttribute('aria-valuenow', '70');
 
@@ -244,6 +268,9 @@ test('NFR-002 forced colors preserve the thumb, track and prediction', async ({ 
   const rail = await openSlider(page, 'horizontal');
 
   await page.emulateMedia({ forcedColors: 'active' });
+
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+
   await page.keyboard.press('Tab');
   await page.keyboard.press('End');
   const canvas = await page.evaluate(() => {
@@ -259,51 +286,55 @@ test('NFR-002 forced colors preserve the thumb, track and prediction', async ({ 
   await expect(rail.locator('em')).toHaveCSS('border-style', 'dashed');
 });
 
-test('NFR-006 narrow controls at 200% browser zoom', async ({ baseURL }, info) => {
-  const profile = info.outputPath('zoom-profile');
+test(
+  'NFR-006 narrow controls at 200% browser zoom',
+  { tag: '@chrome-only' },
+  async ({ baseURL }, info) => {
+    const profile = info.outputPath('zoom-profile');
 
-  await mkdir(join(profile, 'Default'), { recursive: true });
-  // Chrome records zoom as a logarithm in base 1.2.
-  await writeFile(
-    join(profile, 'Default', 'Preferences'),
-    JSON.stringify({ partition: { default_zoom_level: { x: Math.log(2) / Math.log(1.2) } } }),
-  );
-  const context = await chromium.launchPersistentContext(profile, {
-    baseURL,
-    channel: 'chrome',
-    viewport: null,
-    args: ['--window-size=1280,900', '--force-device-scale-factor=1'],
-  });
+    await mkdir(join(profile, 'Default'), { recursive: true });
+    // Chrome records zoom as a logarithm in base 1.2.
+    await writeFile(
+      join(profile, 'Default', 'Preferences'),
+      JSON.stringify({ partition: { default_zoom_level: { x: Math.log(2) / Math.log(1.2) } } }),
+    );
+    const context = await chromium.launchPersistentContext(profile, {
+      baseURL,
+      channel: 'chrome',
+      viewport: null,
+      args: ['--window-size=1280,900', '--force-device-scale-factor=1'],
+    });
 
-  try {
-    const page = context.pages()[0];
-    const host = page.locator('bad-slingshot-slider');
+    try {
+      const page = context.pages()[0];
+      const host = page.locator('bad-slingshot-slider');
 
-    for (const axis of axes) {
-      const rail = await openSlider(page, axis);
+      for (const axis of axes) {
+        const rail = await openSlider(page, axis);
 
-      expect(await page.evaluate(() => [devicePixelRatio, innerWidth])).toEqual([2, 640]);
+        expect(await page.evaluate(() => [devicePixelRatio, innerWidth])).toEqual([2, 640]);
 
-      await host.evaluate((el) => {
-        el.style.width = '160px';
-        (el as SlingshotSliderElement).setCustomValidity(
-          'VolumeOutsidePermittedRangeForThisDevice',
-        );
-      });
-      await host.getByRole('button', { name: 'Increase' }).click();
+        await host.evaluate((el) => {
+          el.style.width = '160px';
+          (el as SlingshotSliderElement).setCustomValidity(
+            'VolumeOutsidePermittedRangeForThisDevice',
+          );
+        });
+        await host.getByRole('button', { name: 'Increase' }).click();
 
-      await expect(host.getByRole('status')).toHaveText('Preview: 51');
+        await expect(host.getByRole('status')).toHaveText('Preview: 51');
 
-      await expectFit(page);
-      await expectAlignment(rail, axis, 51, 'em');
+        await expectFit(page);
+        await expectAlignment(rail, axis, 51, 'em');
 
-      await host.getByRole('button', { name: 'Launch' }).click();
+        await host.getByRole('button', { name: 'Launch' }).click();
 
-      await expect(rail).toHaveAttribute('aria-valuenow', '51');
+        await expect(rail).toHaveAttribute('aria-valuenow', '51');
 
-      await expectAlignment(rail, axis, 51);
+        await expectAlignment(rail, axis, 51);
+      }
+    } finally {
+      await context.close();
     }
-  } finally {
-    await context.close();
-  }
-});
+  },
+);

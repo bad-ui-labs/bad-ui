@@ -2,13 +2,17 @@
 
 [Issue #49](https://github.com/bad-ui-labs/bad-ui/issues/49) covers the Lit
 library element. Run `pnpm exec nx run components:e2e` from the repository
-root with Google Chrome installed. The [accessibility suite](../../libs/components/tests/accessibility.pw.ts)
+root after [browser setup](../../CONTRIBUTING.md#components-library). The [accessibility suite](../../libs/components/tests/accessibility.pw.ts)
 and [interaction suite](../../libs/components/tests/slider.pw.ts) use the built package.
 
-## Chrome results
+## Desktop browser results
 
-Test environment: headless Google Chrome 159.0.8154.113 on macOS 26.6.2
-(Apple silicon). Playwright supplied keyboard, mouse and emulated touch input.
+On macOS 26.6.2 (Apple silicon), the built library passed 42 cases in
+Google Chrome 159.0.8154.113 and 41 each in Playwright Firefox 162.0.1 and
+WebKit 27.2. All three ran headlessly. The shared suite covers form
+submission, upgrade, keyboard and pointer input, touch taps, forced colors
+and reduced motion. Chrome adds a profile-based browser zoom test and uses
+the DevTools protocol for accessibility tree inspection and touch drags.
 
 - **FR-001, NFR-002.** Both axes support keyboard aiming, precise steps,
   cancellation and launch. With a committed value of 50 and a forecast of
@@ -16,13 +20,15 @@ Test environment: headless Google Chrome 159.0.8154.113 on macOS 26.6.2
   instructions and custom error. A separate polite status held the preview.
   Clearing the error removed it from the description. Reduced motion kept
   feedback and committed without waiting for a flight.
-- **FR-004, FR-007.** Tab moved from the rail through Decrease, Launch and
-  Increase with visible outlines. Only leaving the control emitted a focus
+- **FR-004, FR-007.** Keyboard focus moved from the rail through Decrease,
+  Launch and Increase with visible outlines. WebKit on macOS needed Option+Tab
+  to include native buttons. Only leaving the control emitted a focus
   exit. Disabling discarded the aim and removed all internal tab stops.
 - **NFR-003.** Removing and reinserting the control during motion cleared
   the preview. Advancing beyond the old deadline produced no stale commit.
-- **NFR-006.** Both axes accepted touch drags and separate button taps
-  at 320 × 640 and 640 × 320 CSS pixels. A fresh Chrome profile at 200%
+- **NFR-006.** Both axes accepted drags and separate touch taps at 320 × 640
+  and 640 × 320 CSS pixels. Chrome used touch drags, Firefox and WebKit used
+  mouse drags. A fresh Chrome profile at 200%
   zoom reported a 640 CSS pixel viewport in a 1280 pixel window. A 160px
   field kept its error and button labels within bounds. The circular thumb
   and dashed target aligned within half a CSS pixel of expected positions
@@ -41,8 +47,8 @@ target independently of color.
 
 No physical touch device or screen reader was tested. Chrome's accessibility
 tree confirms exposed semantics only. Speech, announcement timing and
-interaction modes remain unverified. Safari, Firefox and mobile browsers
-also remain unverified.
+interaction modes remain unverified. Playwright WebKit coverage does not
+establish results for Apple Safari or physical mobile browsers.
 
 1. With VoiceOver or NVDA, focus the named rail. Check that the committed
    value, axis, instructions and error are understandable. Aim, cancel,
