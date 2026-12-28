@@ -46,10 +46,15 @@ even when the bound property has not changed.
 | Release while still oscillating | 50    | 72           | Optional preview  |
 | Settle                          | 67    | absent       | One commit of 67  |
 
-Interaction starts from idle. On release, commit immediately if the result
-is known. Otherwise enter a settling phase until the result is determined.
-Decorative motion must not delay a commit. Clear the preview on commit or
-cancellation and return to idle. A cancelled gesture preserves the last value.
+Commit on release when release makes the result final. If the result is
+undetermined or the interaction remains cancellable, enter settling instead.
+For example, Slingshot Slider predicts the landing on release, but the user
+can still cancel the flight. Keep the previous commit until landing.
+Decorative motion such as restoring the thumb's shape after impact must
+never delay a commit or reopen the interaction.
+
+Clear the preview on commit or cancellation and return to idle.
+A cancelled gesture preserves the last value.
 Notify the host once per changed result. Returning to the original value
 does not produce a duplicate change.
 
@@ -138,7 +143,9 @@ form-associated element together in a native form in a browser.
   the latest value once.
 - **Validation (FR-006).** Test a built-in constraint owned by the element
   and a business rule owned by the host. Fail each independently, then both.
-  Verify native validity reflects the built-in constraint and the framework
+  If normalization prevents every intrinsic failure, use an explicit
+  element error instead, as in the [slider validation checks](specs/slingshot-slider.md#validation-checks).
+  Verify native validity reflects the element error and the framework
   blocks submission for either failure. Correcting one error must preserve
   the other. Correct both and verify submission succeeds.
 - **Changes and submission (FR-002, FR-003, FR-006).** For a named, enabled

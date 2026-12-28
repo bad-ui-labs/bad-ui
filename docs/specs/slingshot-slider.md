@@ -57,8 +57,8 @@ under `libs/components/src/slingshot-slider`.
 | `name`                 | `string`                     | Empty by default. Only named, enabled fields contribute a form entry.                                                                               |
 | `disabled`, `readOnly` | `boolean`                    | Both false. Boolean attributes `disabled` and `readonly`.                                                                                           |
 
-Validate the initial attributes together. Keep the last valid configuration
-on invalid changes, using defaults initially. Ignore non-finite value writes.
+For invalid configuration settings, keep the last valid settings or use
+defaults on initialization. Ignore non-finite value writes.
 Clamp finite values to the range and snap to the nearest step from min,
 breaking ties upward. Range changes normalize the commit and baseline silently.
 Changing range, orientation or motion settings cancels pending work.
@@ -67,6 +67,34 @@ Expose `focus(options?: FocusOptions): void` and `reset(): void`.
 Defer difficulty presets to the library move. Pull, curve
 and scope selectors remain playground controls. Decide package paths and
 adapter signatures in their respective integration work.
+
+### Atomic range updates
+
+Validate the initial `min`, `max` and `step` attributes together, using defaults
+for omitted fields. After initialization, the first range write queues a
+microtask. Collect property and attribute writes until that microtask runs.
+The last write to each field wins. Removing an attribute requests its default.
+Keep the active range and form value unchanged while staging range changes.
+Adapters must deliver related changes in one synchronous batch.
+
+- Validate the complete candidate once, using the active range for unchanged
+  fields. On success, apply all three settings together. For a changed range,
+  cancel pending interaction and normalize the current value and reset baseline
+  independently against the new range. Synchronize the display, submission
+  value and validity before notifying preview listeners. Emit no user change.
+- On rejection, restore the last accepted properties and corresponding
+  attribute values, including previously absent attributes. On invalid initial
+  configuration use the default range and remove invalid range overrides.
+  Discard rejected writes. Preserve the current value, baseline and interaction.
+
+**FR-003, FR-005, FR-006.** Start at (0, 100, 1) with value 75 and baseline 25.
+Write (200, 210, 5) synchronously in every assignment order, restarting the
+fixture each time. After the microtask, expect (200, 210, 5), value 200,
+one named form entry of `"200"` and no change event. Write 205 and reset to
+verify the baseline is 200. Then set the step attribute to 3 and the max
+property to 211 together. After rejection, verify the previous attributes
+and properties, value and baseline are intact. A later max-only write of
+220 succeeds with step 5.
 
 ### Decimal steps and prediction visibility
 
@@ -152,6 +180,25 @@ fail. Support `setCustomValidity`, `checkValidity` and `reportValidity`.
 Preserve explicit errors until cleared. Read-only retains focus and submission.
 Either a disabled fieldset or local disabled state excludes submission, clears
 focus and blocks refocus until both clear. Both modes accept host writes.
+
+### Validation checks
+
+For FR-006, the slider cannot produce an intrinsic range, step or missing-value
+error. In the [shared integration checks](../component-contract.md#integration-checks),
+substitute `setCustomValidity("Blocked")` for that failure. Independently
+enforce a host minimum of 60. Repeat in native HTML, Angular and React.
+
+| Committed value | Custom error | Native validity | Host minimum | Submission |
+| --------------- | ------------ | --------------- | ------------ | ---------- |
+| 50              | Clear        | Valid           | Fails        | Blocked    |
+| 70              | Set          | Invalid         | Passes       | Blocked    |
+| 50              | Set          | Invalid         | Fails        | Blocked    |
+| 70              | Clear        | Valid           | Passes       | Allowed    |
+
+Start with both failures. Clear the error with `setCustomValidity("")` and
+verify the host rule still blocks submission. Repeat from both failures,
+land at 70 and verify the native error persists. Clear it and submit once.
+The host checks its own rule even when native validity passes.
 
 ## Library acceptance examples
 
