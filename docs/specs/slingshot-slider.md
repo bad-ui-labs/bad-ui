@@ -1,9 +1,9 @@
 # Slingshot Slider
 
-**Library proposal · [#45](https://github.com/bad-ui-labs/bad-ui/issues/45) · awaiting maintainer review**
+**Library specification · [#45](https://github.com/bad-ui-labs/bad-ui/issues/45)**
 
 Pull away from the desired value and release to launch the thumb. For precise
-control, adjust the landing marker one step at a time and press Launch.
+control, adjust the target one step at a time and press Launch.
 
 ## Decisions and feedback
 
@@ -23,9 +23,10 @@ Its linear timing and fixed range belong to that fixture.
 | Disabled controls suggested dragging                    | Remove the drag cursor, block focus and cancel pending work synchronously.                                                                                                         |
 | Improve source and test readability                     | Separate motion from rendering. Follow the [readability guidelines](../../CONTRIBUTING.md#readability) in implementation and tests.                                                |
 
-## Proposed API
+## Element API
 
-Confirm names, constraints and defaults before [implementation in #47](https://github.com/bad-ui-labs/bad-ui/issues/47).
+Implement the element in [#47](https://github.com/bad-ui-labs/bad-ui/issues/47)
+under `libs/components/src/slingshot-slider`.
 
 ```html
 <bad-slingshot-slider
@@ -42,9 +43,10 @@ Confirm names, constraints and defaults before [implementation in #47](https://g
 ></bad-slingshot-slider>
 ```
 
-| DOM property           | Type                         | Proposed behavior                                                                                                                                   |
+| DOM property           | Type                         | Behavior                                                                                                                                            |
 | ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `min`, `max`, `step`   | `number`                     | Defaults 0, 100, 1. Safe integers with positive step and positive safe span divisible by step.                                                      |
+| `min`, `max`, `step`   | `number`                     | Defaults 0, 100, 1. Finite decimals with min < max and a positive step that divides the range exactly.                                              |
+| `showPrediction`       | `boolean`                    | Defaults to true. Set `show-prediction="false"` to hide landing hints.                                                                              |
 | `defaultValue`         | `number`                     | The `value` attribute supplies the initial and reset value. If absent, snap the midpoint. Updating the baseline alone preserves the current commit. |
 | `value`                | `number`                     | Current commit, initially the baseline. Numeric equality. Zero is valid. No empty state. Property writes preserve the baseline.                     |
 | `previewValue`         | readonly `number \| null`    | Predicted step during aiming and flight. Idle is `null`.                                                                                            |
@@ -62,18 +64,47 @@ breaking ties upward. Range changes normalize the commit and baseline silently.
 Changing range, orientation or motion settings cancels pending work.
 Expose `focus(options?: FocusOptions): void` and `reset(): void`.
 
-Keep prediction visible. Defer difficulty presets and an optional prediction
-toggle to the library move. Review fractional steps separately. Pull, curve
+Defer difficulty presets to the library move. Pull, curve
 and scope selectors remain playground controls. Decide package paths and
 adapter signatures in their respective integration work.
+
+### Decimal steps and prediction visibility
+
+```html
+<bad-slingshot-slider
+  name="gain"
+  aria-label="Gain"
+  min="-0.5"
+  max="0.5"
+  step="0.1"
+  value="0.2"
+  show-prediction="false"
+></bad-slingshot-slider>
+```
+
+Evaluate divisibility and ties in decimal arithmetic. Index steps from min
+using integers. Require a safe integer step count and distinct adjacent
+values representable as JavaScript numbers. Derive each value from its index
+to avoid drift from repeated additions. Normalize negative zero to zero.
+Use the snapped number for equality, preview, events and ARIA. Serialize it
+with a decimal point where needed and no floating-point noise in FormData.
+
+The `show-prediction` attribute uses explicit string values. Only `"false"`
+hides the prediction. Removing the attribute restores the default. The DOM
+property accepts a boolean. When hidden, omit the numeric forecast, landing
+marker, turn hints and predictive announcements. Keep the anchor, pull,
+committed value, focus and landing feedback available. Toggling visibility
+mid-gesture preserves the aim, flight, `previewValue` and event sequence.
+Hosts can still observe `preview-change`.
 
 ## Aiming and landing
 
 1. Capture one pointer. Ignore extra pointers and zero-length tracks. For
    thumb-center travel length L, pull is 100 × (startX − currentX) / L
    horizontally or 100 × (currentY − startY) / L vertically. Clamp only the
-   visible thumb. Show the anchor, band, numeric forecast, hollow landing
-   marker and turn directions without relying on color alone.
+   visible thumb. Show the anchor and band. When prediction is enabled, show
+   the numeric forecast, hollow landing marker and turn directions without
+   relying on color alone.
 2. Work on a normalized 0–100 track. Signed travel is
    `pull × force / deceleration`, independent of pointer speed. At each edge
    retain `1 − energyLoss / 100` of unused distance and reverse. Full loss stops
@@ -96,7 +127,7 @@ loss discards a drag. Leaving before keyboard launch discards the aim.
 Leaving during flight allows landing. A new press replaces a flight from
 the last commit. Ignore further aim commands during flight.
 
-## Proposed events and forms
+## Events and forms
 
 Custom events bubble across the shadow boundary and are non-cancelable.
 
@@ -114,7 +145,7 @@ the baseline. Explicit host reset values take precedence. Release capture
 and clear transient feedback on cancellation.
 
 Expose a named slider with visible focus, orientation, min, max and committed
-ARIA value. Announce the forecast separately. Label the buttons and associate
+ARIA value. Announce visible forecasts separately. Label the buttons and associate
 errors with the field. The host owns touched state and business validation.
 Normalization enforces range and step. With no empty state, required cannot
 fail. Support `setCustomValidity`, `checkValidity` and `reportValidity`.
@@ -124,13 +155,16 @@ focus and blocks refocus until both clear. Both modes accept host writes.
 
 ## Library acceptance examples
 
-Start each row at 50 on a 200 px track with proposed defaults unless noted.
+Start each row at 50 on a 200 px track with the defaults unless noted.
 Repeat positive pulls left horizontally and down vertically. Reverse both
 directions for negative pulls. Compare each forecast with the final value.
 
 | Requirement            | Reproduction                                                                                                          | Expected observation                                                                                                   |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | FR-001, FR-002         | Pull 40 px positive, then repeat from 50 with a negative pull.                                                        | +20 lands at 70, −20 at 30. One change per throw.                                                                      |
+| FR-001, FR-002, FR-006 | In the gain example, press plus and Launch. Reset.                                                                    | Preview and commit 0.3, submit one `"0.3"`, then restore 0.2 silently.                                                 |
+| FR-003                 | With min −0.5, max 0.5 and step 0.1 write −0.25, then 0.25.                                                           | Snap to −0.2 and 0.3 without user changes. Reject step 0.3 for this span.                                              |
+| FR-002, NFR-002        | Aim at 70. Hide prediction while aiming, restore it during flight.                                                    | Hints disappear and reappear. Preview stays 70 until cleared. No extra events. Commit 70 once.                         |
 | FR-002                 | Pull 180 px positive at force 4, loss 50%.                                                                            | Travel 360. After 100 retain 155, after 0 retain 27.5. Preview and land at 28.                                         |
 | FR-002                 | Pull 200 px positive at loss 0%.                                                                                      | 50 → 100 → 50. Clear preview and show return without change.                                                           |
 | FR-001, NFR-002        | Left or Down twice, then Enter. Repeat with reduced motion.                                                           | Preview 51 then 52, commit 52. Same event order.                                                                       |
