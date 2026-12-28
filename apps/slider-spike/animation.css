@@ -54,6 +54,10 @@ body:has(.flight-lab) {
     }
   }
 
+  & .launch-controls {
+    margin-block-start: 12px;
+  }
+
   & .pull-guide {
     font-size: 0.875rem;
     color: color-mix(in srgb, var(--ink) 75%, white);

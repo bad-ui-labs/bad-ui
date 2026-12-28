@@ -2,6 +2,39 @@ import { expect, test } from '@playwright/test';
 
 const url = '/iframe.html?id=controls-slingshot-slider--animation-playground&viewMode=story';
 
+test('FR-002 Slow finish keeps the preview until the exponential landing', async ({ page }) => {
+  const braking = page.getByRole('combobox', { name: 'Braking' });
+  const strength = page.getByLabel(/Deceleration/);
+  const card = page.locator('trial-slider').last();
+  const status = page.locator('trial-slider + output').last();
+  const now = new Date();
+
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Slow finish' }).click();
+
+  await expect(braking).toHaveValue('exponential');
+  await expect(strength).toHaveValue('0.5');
+  await expect(card).toHaveJSProperty('previewValue', 5);
+
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  await page.getByRole('button', { name: 'Launch all' }).click();
+  await page.clock.runFor(1500);
+
+  await expect(status).toHaveText('Value: 50 · Changes: 0');
+  await expect(card).toHaveJSProperty('previewValue', 5);
+
+  await page.clock.runFor(550);
+
+  await expect(status).toHaveText('Value: 5 · Changes: 1');
+
+  await braking.selectOption('constant');
+  await strength.press('ArrowRight');
+  await strength.press('ArrowRight');
+
+  await expect(page.getByText('50 → 5 · 627 ms · Hits: 1')).toBeVisible();
+});
+
 test('FR-002 compare identical launches and commit only at landing', async ({ page }) => {
   const cards = page.locator('trial-slider');
   const values = page.locator('section > output').filter({ hasText: 'Changes:' });
@@ -106,7 +139,7 @@ for (const axis of ['horizontal', 'vertical']) {
       }, axis === 'vertical');
 
     await page.goto(url);
-    await page.getByRole('combobox').selectOption(axis);
+    await page.getByRole('combobox', { name: 'Track' }).selectOption(axis);
     await page.getByText('One bounce').click();
     await page.getByLabel(/Energy lost/).press('End');
     await page.clock.install({ time: now });
@@ -143,7 +176,7 @@ for (const axis of ['horizontal', 'vertical']) {
     const now = new Date();
 
     await page.goto(url);
-    await page.getByRole('combobox').selectOption(axis);
+    await page.getByRole('combobox', { name: 'Track' }).selectOption(axis);
     await page.getByText('Long', { exact: true }).click();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(new Date(now.getTime() + 1000));
@@ -168,7 +201,7 @@ for (const axis of ['horizontal', 'vertical']) {
     const now = new Date();
 
     await page.goto(url);
-    await page.getByRole('combobox').selectOption(axis);
+    await page.getByRole('combobox', { name: 'Track' }).selectOption(axis);
     await page.getByText('One bounce').click();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(new Date(now.getTime() + 1000));
@@ -234,7 +267,7 @@ for (const axis of ['horizontal', 'vertical']) {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(url);
-    await page.getByRole('combobox').selectOption(axis);
+    await page.getByRole('combobox', { name: 'Track' }).selectOption(axis);
     await rail.scrollIntoViewIfNeeded();
     const box = (await rail.boundingBox())!;
     const x = box.x + box.width / 2;
@@ -260,7 +293,7 @@ for (const axis of ['horizontal', 'vertical']) {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(url);
-    await page.getByRole('combobox').selectOption(axis);
+    await page.getByRole('combobox', { name: 'Track' }).selectOption(axis);
     await page.getByText('One bounce').click();
     await page.getByRole('button', { name: 'Launch all' }).click();
 

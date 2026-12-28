@@ -124,6 +124,48 @@ test('FR-001 fine adjustment can aim at every step without crossing an edge', ()
   }
 });
 
+for (const curve of ['constant', 'exponential'] as const) {
+  test(`${curve} slows continuously after the same impact at every setting`, () => {
+    const original = experiment(5, 'bounce')(50, 0, 150);
+
+    for (const deceleration of [0.25, 0.5, 0.75, 1, 1.25, 1.5]) {
+      const flight = experiment(5, 'bounce', { curve, deceleration })(50, 0, 150);
+      const at = (ms: number) => flight.sample(ms / flight.duration);
+      const frames = Array.from(
+        { length: 101 },
+        (_, index) => at(247 + ((flight.duration - 247) * index) / 100).position,
+      );
+      const speeds = frames.slice(1).map((position, index) => frames[index] - position);
+
+      expect(at(246).position).toBeCloseTo(original.sample(246 / original.duration).position, 8);
+      expect(at(247).axisScale).toBeLessThan(1);
+      expect(
+        speeds.every((speed, index) => speed >= 0 && (!index || speed <= speeds[index - 1])),
+      ).toBe(true);
+      expect(flight.target).toBe(5);
+      expect(frames.at(-1)).toBeCloseTo(5);
+    }
+  });
+}
+
+test('braking leaves full-loss stops and earlier reflections untouched', () => {
+  const slow = { curve: 'exponential', deceleration: 0.5 } as const;
+  const normal = experiment(50, 'bounce')(50, 0, 360);
+  const delayed = experiment(50, 'bounce', slow)(50, 0, 360);
+  const full = experiment(100, 'bounce', slow)(50, 30, 80);
+
+  expect(delayed.duration).toBeGreaterThan(normal.duration);
+  expect(delayed.target).toBe(normal.target);
+  expect(full.duration).toBe(230);
+  expect(full.sample(1)).toEqual({ position: 100, axisScale: 0.65 });
+
+  for (const ms of [169, 300, 380]) {
+    expect(delayed.sample(ms / delayed.duration).position).toBeCloseTo(
+      normal.sample(ms / normal.duration).position,
+    );
+  }
+});
+
 test('rejects invalid loss settings before planning a path', () => {
   expect(() => experiment(50)(50, 0, Infinity)).toThrow(RangeError);
 

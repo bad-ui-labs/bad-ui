@@ -1,3 +1,4 @@
+import { brakingClock, type Braking } from './braking';
 import { baseline, reflect, type Trajectory } from './flight';
 
 interface Leg {
@@ -82,6 +83,7 @@ function recover(msAfterHit: number) {
 export function experiment(
   lossPercent: number,
   effect: 'plain' | 'stretch' | 'bounce' = 'plain',
+  braking: Braking = { curve: 'constant', deceleration: 1 },
 ): Trajectory {
   if (!Number.isInteger(lossPercent) || lossPercent < 0 || lossPercent > 100) {
     throw new RangeError('Energy loss must be an integer from 0 to 100');
@@ -97,16 +99,23 @@ export function experiment(
     const path = lossPercent ? dampedPath(anchor, travel, (100 - lossPercent) / 100) : null;
     const elapsed = retract + (path?.elapsed ?? speed);
     const freeDuration = 45 * Math.sqrt(stretch + Math.abs(travel));
-    const duration = Math.max(80, Math.round((freeDuration * elapsed) / (retract + speed)));
-    const peakSpeed = (2 * speed * elapsed) / duration;
+    const originalMs = Math.max(80, Math.round((freeDuration * elapsed) / (retract + speed)));
+    const peakSpeed = (2 * speed * elapsed) / originalMs;
     const turns = path?.turns ?? baseline(anchor, from, travel).turns;
     const end = path?.end ?? reflect(anchor + travel);
+    // The final leg starts at the anchor or the last reflecting edge.
+    const lastDirection = Math.sign(travel) * (turns % 2 ? -1 : 1);
+    const lastStart = turns === 0 ? anchor : lastDirection > 0 ? 0 : 100;
+    const lastLeg = Math.sqrt(Math.abs(end - lastStart));
+    const lastLegMs = elapsed ? originalMs * Math.min(1, lastLeg / elapsed) : 0;
+    const clock = brakingClock(originalMs, lastLegMs, braking);
+    const duration = clock.duration;
     const impacts =
       effect === 'bounce' && path
         ? path.legs
             .slice(0, turns)
             .reverse()
-            .map((leg) => duration * ((retract + leg.until) / elapsed))
+            .map((leg) => (elapsed ? originalMs * ((retract + leg.until) / elapsed) : 0))
         : [];
     const lastHit = impacts[0];
     const recoveryScale =
@@ -120,7 +129,9 @@ export function experiment(
       recoveryScale,
       target: Math.round(end),
       sample(progress) {
-        const time = elapsed * progress;
+        const ms = progress * duration;
+        const { originalTime, rate } = clock.sample(ms);
+        const time = elapsed * (originalTime / originalMs);
 
         if (progress >= 1) return { position: end, axisScale: recoveryScale?.(0) ?? 1 };
         if (time < retract) {
@@ -135,7 +146,6 @@ export function experiment(
         const flightTime = time - retract;
 
         if (path) {
-          const ms = progress * duration;
           const hit = impacts.find((at) => at <= ms);
           const axisScale = hit === undefined ? 1 : recover(ms - hit);
 
@@ -144,7 +154,7 @@ export function experiment(
         const covered = flightTime * (2 * speed - flightTime);
         const unfolded = anchor + Math.sign(travel) * covered;
         const position = reflect(unfolded);
-        const speedPerMs = peakSpeed * (1 - flightTime / speed);
+        const speedPerMs = peakSpeed * (1 - flightTime / speed) * rate;
         const impact = effect === 'plain' ? 0 : compression(anchor, travel, unfolded);
         const axisScale = thumbScale(effect === 'stretch' ? speedPerMs : 0, impact);
 

@@ -51,10 +51,26 @@ depends on the next browser frame.
   Compression recovers over 180 ms. Any remaining recovery after landing
   changes only the shape and never delays the commit. Reduced motion skips it.
 
-For a long slowdown after one hit, try Pull 100%, Force 1.5 and loss 5%.
-The thumb reaches 100 after about 247 ms, then brakes for another 380 ms
-before landing at 5. Loss controls the remaining distance at impact.
-There is no independent braking duration control.
+## Compare braking
+
+Select **Slow finish**, then **Launch all**. Watch Energy loss with Pull
+100%, Force 1.5 and loss 5%. Switch Braking or Deceleration and launch again.
+Each run hits 100 at about 247 ms and lands at 5.
+
+| Braking     | Deceleration | Time after impact | Total   |
+| ----------- | ------------ | ----------------- | ------- |
+| Constant    | 1×           | 380 ms            | 627 ms  |
+| Constant    | 0.5×         | 760 ms            | 1007 ms |
+| Exponential | 1×           | 879 ms            | 1126 ms |
+| Exponential | 0.5×         | 1758 ms           | 2005 ms |
+
+The first table uses the default Constant curve at 1×. Only Original ignores
+both controls. Deceleration divides the duration of the final leg, preserving
+the incoming speed and the landing. At 1× the base curve brakes uniformly.
+Other multipliers redistribute braking over time. Exponential uses a
+normalized exponential clock that approaches the target gradually and ends
+at a finite time. Commit still happens at the end, even if the last few
+pixels are hard to see. A full-loss hit has no remaining leg to retime.
 
 For the multi-bounce preset, travel is 360. Reaching 100 spends 50. Half
 of 310 remains, so the thumb travels 100 back to zero. Half of the remaining

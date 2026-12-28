@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html, render } from 'lit';
+import { live } from 'lit/directives/live.js';
+import type { Braking } from './braking';
 import { experiment } from './experiment';
 import { baseline, type Flight, type Trajectory } from './flight';
 import { LitSlider } from './lit';
@@ -64,7 +66,7 @@ function lane(name: string, description: string) {
 
       commits = 0;
       report();
-      stats.textContent = `50 → ${flight.target} · ${flight.duration} ms · Hits: ${flight.turns}`;
+      stats.textContent = `50 → ${flight.target} · ${Math.round(flight.duration)} ms · Hits: ${flight.turns}`;
     },
     launch(pull: number) {
       commits = 0;
@@ -90,6 +92,8 @@ function playground() {
   let pull = 90;
   let force = 4;
   let loss = 50;
+  let curve: Braking['curve'] = 'constant';
+  let deceleration = 1;
   let axis: 'horizontal' | 'vertical' = 'horizontal';
 
   function range(
@@ -107,7 +111,7 @@ function playground() {
         min=${min}
         max=${max}
         step=${step}
-        .value=${String(value)}
+        .value=${live(String(value))}
         @input=${(event: Event) => {
           update((event.target as HTMLInputElement).valueAsNumber);
           draw();
@@ -115,8 +119,23 @@ function playground() {
     /></label>`;
   }
 
+  function slowFinish() {
+    pull = 100;
+    force = 1.5;
+    loss = 5;
+    curve = 'exponential';
+    deceleration = 0.5;
+    draw();
+  }
+
   function draw() {
-    const plans = [baseline, experiment(0), experiment(0, 'stretch'), experiment(loss, 'bounce')];
+    const braking = { curve, deceleration };
+    const plans = [
+      baseline,
+      experiment(0, 'plain', braking),
+      experiment(0, 'stretch', braking),
+      experiment(loss, 'bounce', braking),
+    ];
     const [positive, negative] = axis === 'vertical' ? ['down', 'up'] : ['left', 'right'];
     const direction = pull > 0 ? positive : negative;
 
@@ -142,11 +161,32 @@ function playground() {
                 ${preset.label}
               </button>`,
           )}
+          <button @click=${slowFinish}>Slow finish</button>
         </div>
         <div class="settings">
           ${range('Pull (%)', pull, -100, 100, 1, (value) => (pull = value))}
           ${range('Force (×)', force, 0.25, 4, 0.25, (value) => (force = value))}
           ${range('Energy lost per hit (%)', loss, 0, 100, 1, (value) => (loss = value))}
+          ${range('Deceleration (×)', deceleration, 0.25, 1.5, 0.25, (value) => (deceleration = value))}
+        </div>
+        <div class="actions">
+          <label
+            >Braking
+            <select
+              .value=${live(curve)}
+              @change=${(event: Event) => {
+                curve =
+                  (event.target as HTMLSelectElement).value === 'exponential'
+                    ? 'exponential'
+                    : 'constant';
+                draw();
+              }}
+            >
+              <option value="constant">Constant</option>
+              <option value="exponential">Exponential</option>
+            </select>
+          </label>
+          <span>Lower Deceleration for a longer finish. Original stays unchanged.</span>
         </div>
         <div class="actions launch-controls">
           <button class="run" @click=${() => lanes.forEach((row) => row.launch(pull))}>
