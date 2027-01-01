@@ -21,9 +21,8 @@ an undocumented side effect is a bug.
 
 ## Commands and sensitive data
 
-- Before every shell command or script, including retries and diagnostics,
-  briefly explain its purpose and show it in full. Group related commands.
-  Wait for approval only when required.
+- Briefly describe planned actions and group related steps. Do not display
+  commands or scripts in chat. Wait for approval only when required.
 - Reference secrets through environment variables or safe placeholders. Never
   display credentials or commit them. Redact sensitive output.
 - Reuse unchanged context and results. Search first, read relevant sections
