@@ -25,6 +25,6 @@ That's the design rule for every component. The form gets the correct value,
 validation works as expected, and a reset clears the input. Nobody should
 have to write a custom validator for the orbit of the Earth.
 
-Try the [Slingshot Slider local example](libs/components/README.md).
+Try the [Slingshot Slider local example](libs/components/slingshot-slider.md).
 The library is private and the other controls are concepts.
 [Explore the roadmap](ROADMAP.md)

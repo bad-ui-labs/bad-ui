@@ -1,4 +1,4 @@
-import '../../../libs/components/src/slingshot-slider/index';
+import '#slingshot-slider';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 

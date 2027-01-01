@@ -6,7 +6,7 @@ from #45 applies the [contract](../component-contract.md) to this control.
 Under [ADR-0003](../decisions/0003-component-architecture.md), #46 builds one
 private library, #47 owns motion, #48 owns native forms, #49 covers access
 and layout and #50 exercises that same element in the static catalog.
-See the [consumer guide](../../libs/components/README.md) for the local API.
+See the [consumer guide](../../libs/components/slingshot-slider.md) for the local API.
 
 ## Evidence for #51
 

@@ -24,7 +24,7 @@ See [ADR-0003](docs/decisions/0003-component-architecture.md), the
 Web Components catalog supports local interaction review and a static build.
 
 **[Phase 1 · Slingshot Slider](https://github.com/bad-ui-labs/bad-ui/milestone/3)**
-— The [Lit element and local example](libs/components/README.md) support
+— The [Lit element and local example](libs/components/slingshot-slider.md) support
 native forms. Storybook uses the library. The [verification record](docs/research/slider-phase-1.md)
 separates browser evidence from adapter, device and publication checks.
 

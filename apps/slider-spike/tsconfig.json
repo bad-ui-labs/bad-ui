@@ -3,6 +3,9 @@
   "angularCompilerOptions": { "strictTemplates": true },
   "compilerOptions": {
     "jsx": "react-jsx",
+    "paths": {
+      "#slingshot-slider": ["../../libs/components/src/slingshot-slider/index.ts"]
+    },
     "types": ["vite/client", "node"],
     "skipLibCheck": true,
     "experimentalDecorators": true

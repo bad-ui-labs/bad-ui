@@ -5,8 +5,11 @@ import { styles } from './styles.js';
 
 /** User interaction events emitted across the shadow boundary. */
 export interface SliderEvents {
+  /** Predicted landing, or null when the aim clears on landing or cancellation. */
   'preview-change': CustomEvent<number | null>;
+  /** Changed user landing after the preview clears. Host writes never emit this. */
   change: CustomEvent<number>;
+  /** Current commit when focus leaves the entire control, including its buttons. */
   'focus-exit': CustomEvent<number>;
 }
 
@@ -81,7 +84,7 @@ export class SlingshotSliderElement extends LitElement {
   private returned = false;
   private revision = 0;
 
-  /** Whether to show and announce predicted landings. */
+  /** Show and announce predictions by default. Hiding them preserves preview events. */
   declare showPrediction: boolean;
   declare addEventListener: (<K extends keyof SliderEvents>(
     type: K,
@@ -125,7 +128,7 @@ export class SlingshotSliderElement extends LitElement {
     return this.internals.willValidate;
   }
 
-  /** Lower limit of the active range. */
+  /** Inclusive minimum (default 0). Range writes are validated together in a microtask. */
   get min(): number {
     return this.range.min;
   }
@@ -134,7 +137,7 @@ export class SlingshotSliderElement extends LitElement {
     this.stage('min', value);
   }
 
-  /** Upper limit of the active range. */
+  /** Inclusive maximum (default 100). Use {@link configure} for dependent value writes. */
   get max(): number {
     return this.range.max;
   }
@@ -143,7 +146,7 @@ export class SlingshotSliderElement extends LitElement {
     this.stage('max', value);
   }
 
-  /** Spacing of reachable values, measured from min. */
+  /** Positive spacing from min (default 1). Must divide the range exactly. */
   get step(): number {
     return this.range.step;
   }
@@ -152,7 +155,11 @@ export class SlingshotSliderElement extends LitElement {
     this.stage('step', value);
   }
 
-  /** Last accepted value. Even an equal write cancels an active gesture. */
+  /**
+   * Last commit, initially {@link defaultValue}. Finite writes clamp and snap
+   * to the nearest step, with ties rounded up. Even an equal write cancels
+   * an active gesture without emitting a user change. Non-finite writes are ignored.
+   */
   get value(): number {
     return this.committed;
   }
@@ -164,7 +171,10 @@ export class SlingshotSliderElement extends LitElement {
     this.cancel();
   }
 
-  /** Value restored by reset. */
+  /**
+   * Reset baseline from the value attribute or the snapped midpoint.
+   * Write null to restore the midpoint. Changing the baseline preserves the commit.
+   */
   get defaultValue(): number {
     return this.baseline;
   }
@@ -194,7 +204,7 @@ export class SlingshotSliderElement extends LitElement {
     }
   }
 
-  /** Pull multiplier, from 0.25 to 4. */
+  /** Pull multiplier from 0.25 to 4 (default 1). Higher values extend travel. */
   get force(): number {
     return this.settings.force;
   }
@@ -203,7 +213,7 @@ export class SlingshotSliderElement extends LitElement {
     this.setMotion('force', next, 0.25, 4);
   }
 
-  /** Resistance across the full flight, from 0.25 to 1.5. */
+  /** Resistance from 0.25 to 1.5 (default 1). Lower values extend travel. */
   get deceleration(): number {
     return this.settings.deceleration;
   }
@@ -212,7 +222,7 @@ export class SlingshotSliderElement extends LitElement {
     this.setMotion('deceleration', next, 0.25, 1.5);
   }
 
-  /** Whole percentage of remaining travel lost on impact. */
+  /** Integer percentage of remaining travel lost per impact, 0–100 (default 20). */
   get energyLoss(): number {
     return this.settings.energyLoss;
   }
@@ -297,7 +307,11 @@ export class SlingshotSliderElement extends LitElement {
     if (options && this.isConnected && !this.disabled) this.rail?.focus(options);
   }
 
-  /** Focus the keyboard surface as soon as it has rendered. */
+  /**
+   * Focus the rail, deferring until first render if necessary.
+   * Disabled or disconnected controls ignore the request.
+   * @param options Native focus options forwarded to the rail, such as preventScroll.
+   */
   override focus(options: FocusOptions = {}): void {
     if (this.disabled || !this.isConnected) return;
     if (this.hasUpdated) {
@@ -307,7 +321,10 @@ export class SlingshotSliderElement extends LitElement {
     }
   }
 
-  /** The browser combines the local attribute and all disabling fieldsets. */
+  /**
+   * Browser callback that synchronizes focus and cancels interaction on disable.
+   * @param disabled Effective state from the host and enclosing fieldsets.
+   */
   formDisabledCallback(disabled: boolean): void {
     this.blocked = disabled;
     if (disabled) this.pendingFocus = undefined;
@@ -321,29 +338,50 @@ export class SlingshotSliderElement extends LitElement {
     this.reset();
   }
 
-  /** Preserve an explicit error across commits until cleared with an empty string. */
+  /**
+   * Set a native validation error that persists across commits and resets.
+   * @param message Text shown to the user. Pass an empty string to clear the error.
+   */
   setCustomValidity(message: string): void {
     this.customError = message;
     this.syncValidity();
     this.requestUpdate();
   }
 
-  /** Check constraints without requesting the browser's error UI. */
+  /**
+   * Check native constraints without requesting browser feedback.
+   * @returns True if valid or exempt from validation. Otherwise fires invalid and returns false.
+   */
   checkValidity(): boolean {
     return this.internals.checkValidity();
   }
 
-  /** Check constraints and request native error feedback. */
+  /**
+   * Check native constraints and request browser feedback for an uncanceled invalid event.
+   * @returns True if valid or exempt from validation.
+   */
   reportValidity(): boolean {
     return this.internals.reportValidity();
   }
 
-  /** Restore the baseline without a user change. */
+  /**
+   * Cancel aiming or flight and restore {@link defaultValue} for display and submission.
+   * An active preview clears without a change event. Custom errors remain set.
+   */
   reset(): void {
     this.value = this.defaultValue;
   }
 
-  /** Apply a complete range/value transaction or reject it without side effects. */
+  /**
+   * Apply related bounds and values synchronously without emitting a user change.
+   * Values snap against the resulting range. A range change or explicit value
+   * cancels motion. A baseline-only update preserves it.
+   * @param update Finite fields to apply. Explicit fields override pending range writes.
+   * @returns False if validation fails. The pending batch is discarded and the
+   * previous range, values and interaction remain intact. Otherwise returns true.
+   * @example
+   * slider.configure({ min: 200, max: 210, step: 5, value: 205, defaultValue: 200 });
+   */
   configure(update: SliderConfiguration): boolean {
     const fields = { ...this.pending, ...update };
     const { min = this.min, max = this.max, step = this.step } = fields;
@@ -361,6 +399,7 @@ export class SlingshotSliderElement extends LitElement {
 
     this.previousAttributes.clear();
     this.range = next;
+    // Clearing a preview can run host code synchronously. Publish both values first.
     this.commit(next.snap(value));
     this.baseline = next.snap(baseline);
     if (update.value !== undefined) this.written = true;
@@ -399,6 +438,7 @@ export class SlingshotSliderElement extends LitElement {
 
       this.pending = batch;
       queueMicrotask(() => {
+        // An explicit configure() may have consumed this batch and staged a new one.
         if (this.pending !== batch) return;
         if (this.initialized) {
           this.configure({});
