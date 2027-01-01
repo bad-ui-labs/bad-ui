@@ -106,6 +106,23 @@ Rebuild after source changes. The fixture imports
 `@bad-ui-labs/components/slingshot-slider` and uses automatic registration.
 Packed consumer checks belong to [#38](https://github.com/bad-ui-labs/bad-ui/issues/38).
 
+### Framework examples
+
+The [slider spike](apps/slider-spike/README.md) temporarily hosts two library
+forms alongside the original comparison pages. Run
+`pnpm exec nx run slider-spike:dev` from the workspace root. Nx builds the
+components package first. Open either path on the Vite server.
+
+| Example                                                        | Path                    | Dedicated consumer                                     |
+| -------------------------------------------------------------- | ----------------------- | ------------------------------------------------------ |
+| [Angular Reactive Forms](apps/slider-spike/angular/library.ts) | `/angular/library.html` | [#57](https://github.com/bad-ui-labs/bad-ui/issues/57) |
+| [React JSX](apps/slider-spike/react/library.tsx)               | `/react/library.html`   | [#62](https://github.com/bad-ui-labs/bad-ui/issues/62) |
+
+Rebuild the package after changing the element. Stop the dev server before
+running `pnpm exec nx run-many -p slider-spike -t check:templates build e2e`.
+Both pages import the public slider entry and run the same
+[form scenario](apps/slider-spike/library.e2e.ts) in Chrome.
+
 ### Readability
 
 Declare return types on TypeScript function declarations, methods, getters

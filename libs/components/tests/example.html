@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Volume · Slingshot Slider</title>
+    <style>
+      body {
+        margin: 4rem auto;
+        width: min(90%, 28rem);
+        font: 1rem system-ui;
+      }
+      bad-slingshot-slider {
+        --accent: #4632aa;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Volume</h1>
+    <form>
+      <bad-slingshot-slider aria-label="Volume" name="volume" value="25"></bad-slingshot-slider>
+      <p>Preview <output id="preview">—</output></p>
+      <p>Committed <output id="commit">25</output></p>
+      <button>Submit</button>
+      <button type="reset">Reset</button>
+      <p>Submitted <output id="submitted">—</output></p>
+    </form>
+    <script type="module" src="./example.ts"></script>
+  </body>
+</html>

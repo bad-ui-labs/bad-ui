@@ -230,6 +230,9 @@ importers:
 
   apps/slider-spike:
     dependencies:
+      '@bad-ui-labs/components':
+        specifier: workspace:*
+        version: link:../../libs/components
       lit:
         specifier: 3.3.3
         version: 3.3.3

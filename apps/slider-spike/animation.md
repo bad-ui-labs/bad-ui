@@ -1,7 +1,8 @@
 # Slingshot Slider motion trial
 
-Run `pnpm --filter slider-spike dev` from the workspace root and open
+Run `pnpm exec nx run slider-spike:dev` from the workspace root and open
 [Animation Playground](http://localhost:5173/animation.html).
+Nx builds the components package before Vite scans the library examples.
 This private experiment informs [#45](https://github.com/bad-ui-labs/bad-ui/issues/45).
 
 ## Compare the same gesture
@@ -107,4 +108,4 @@ The calculation uses normalized track units and a simplified braking model.
 It does not measure pointer velocity or simulate an actual spring.
 
 Run `pnpm test tests/flight.test.ts` for trajectory checks and
-`pnpm --filter slider-spike e2e animation.e2e.ts` for Chrome interactions.
+`pnpm exec nx run slider-spike:e2e -- animation.e2e.ts` for Chrome interactions.

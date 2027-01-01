@@ -17,8 +17,9 @@ interface. They do not reimplement motion, validation timing or focus handling.
 | Host application        | Own business validation, form flags, acceptance of changes and submission policy.                                                      |
 | Framework adapters      | Translate property writes, commits, reset, focus and availability according to the [control contract](component-contract.md).          |
 
-Build and verify the element with native forms first. The spike used Vanilla
-for ElementInternals, so repeat those tests on Lit. Then add Angular support
+The [library verification record](research/slider-phase-1.md) covers Lit
+with native forms and the [framework examples](../CONTRIBUTING.md#framework-examples).
+Next add Angular support
 through a standalone ControlValueAccessor adapter, followed by React examples
 and a thin typed wrapper. Check both adapters in real forms, including hydration
 and duplicate submission. Evaluate direct use before adding adapters for Vue,
@@ -27,8 +28,12 @@ Svelte or any other framework. Those integrations are possible future work.
 ## Workspace and reuse
 
 Keep deployable demos and integration fixtures under `apps/`. Put the library
-and future adapters under `libs/`. Keep the private comparison fixtures available
-as test references. The production element must not import application code.
+and future adapters under `libs/`. For Phase 1, `apps/slider-spike` hosts
+temporary Angular and React pages that consume the public slider entry.
+Keep the prototype comparison pages separate. Move each library page and its
+checks to a dedicated consumer in [#57](https://github.com/bad-ui-labs/bad-ui/issues/57)
+and [#62](https://github.com/bad-ui-labs/bad-ui/issues/62), respectively.
+The production element must not import application code.
 
 Share behavior across hosts through the element itself. Keep slider motion
 local to the slider. When another control needs identical behavior, consider
@@ -37,9 +42,8 @@ requires a consumer that needs that API independently. None is planned now.
 
 ## Storybook
 
-Start with one Web Components catalog for the visual states and interactions
-shared by every host. [Issue #29](https://github.com/bad-ui-labs/bad-ui/issues/29)
-uses the prototype until the library element is ready. Keep Angular and React
+The [Web Components catalog](../apps/storybook/README.md) uses library
+stories for the visual states and interactions shared by every host. Keep Angular and React
 form and SSR fixtures as integration tests. Add framework-specific stories
 when an adapter needs an interactive example, such as Angular touched state
 or React controlled rejection. Avoid copying the full visual matrix per host.
@@ -60,7 +64,9 @@ and do not refer to a published package.
 import '@bad-ui-labs/components/slingshot-slider';
 ```
 
-This browser import registers only the slider. For explicit control, import
+This browser import registers only the slider in the local build.
+The planned definition-only entry is still pending. For explicit control,
+the intended import is
 `SlingshotSliderElement` from `@bad-ui-labs/components/slingshot-slider/element`.
 That entry leaves the registry unchanged.
 

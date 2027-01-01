@@ -745,7 +745,41 @@ test('FR-003, FR-005 atomic updates and attribute rollback', async ({ page }) =>
   await expect(slider(page)).not.toHaveAttribute('data-changes', /.+/);
 });
 
-for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', 'replace']) {
+test('FR-003, FR-005, FR-008 a baseline-only update preserves flight and zero', async ({
+  page,
+}) => {
+  const host = slider(page);
+
+  await drag(page, false, 40);
+  await page.mouse.up();
+  await advanceFlight(page);
+  const accepted = await host.evaluate((node) =>
+    (node as SlingshotSliderElement).configure({ defaultValue: 0 }),
+  );
+
+  expect(accepted).toBe(true);
+  await expect(host).toHaveJSProperty('previewValue', 70);
+
+  await page.clock.runFor(3000);
+
+  await expect(host).toHaveAttribute('data-changes', '70,');
+
+  await page.getByRole('button', { name: 'Reset' }).click();
+
+  await expect(host).toHaveJSProperty('value', 0);
+  await expect(host).toHaveAttribute('data-changes', '70,');
+});
+
+for (const action of [
+  'reset',
+  'write',
+  'same',
+  'configure',
+  'disable',
+  'escape',
+  'detach',
+  'replace',
+]) {
   test(`FR-003–005, FR-008, NFR-003 interrupt an active flight: ${action}`, async ({ page }) => {
     const host = slider(page);
 
@@ -769,8 +803,14 @@ for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', '
           field.defaultValue = 25;
           field.reset();
         } else if (operation === 'detach') {
-          field.remove();
-          document.body.prepend(field);
+          const parent = field.parentElement!;
+
+          for (let cycle = 0; cycle < 2; cycle++) {
+            field.remove();
+            parent.append(field);
+          }
+        } else if (operation === 'configure') {
+          field.configure({ value: field.value });
         } else if (operation === 'disable') {
           field.disabled = true;
           field.disabled = false;
@@ -790,6 +830,14 @@ for (const action of ['reset', 'write', 'same', 'disable', 'escape', 'detach', '
       await expect(host).toHaveAttribute('data-changes', '30,');
     } else {
       await expect(host).not.toHaveAttribute('data-changes', /.+/);
+    }
+
+    if (action === 'detach') {
+      await drag(page, false, -40);
+      await page.mouse.up();
+      await page.clock.runFor(3000);
+
+      await expect(host).toHaveAttribute('data-changes', '30,');
     }
   });
 }

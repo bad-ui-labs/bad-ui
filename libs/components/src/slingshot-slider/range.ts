@@ -1,9 +1,14 @@
 /** A single atomic change to the range, current value or reset baseline. */
 export interface SliderConfiguration {
+  /** Inclusive lower bound. Must be less than the resulting maximum. */
   min?: number;
+  /** Inclusive upper bound. Must be reachable in whole steps from min. */
   max?: number;
+  /** Positive spacing between selectable values in the resulting range. */
   step?: number;
+  /** Commit silently and cancel interaction, even when the value is unchanged. */
   value?: number;
+  /** Reset baseline. Updating only this field preserves the current flight. */
   defaultValue?: number;
 }
 
