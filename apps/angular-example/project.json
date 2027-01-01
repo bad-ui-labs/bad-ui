@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "angular-example",
+  "projectType": "application",
+  "targets": {
+    "serve": {
+      "dependsOn": ["^build"],
+      "continuous": true,
+      "cache": false
+    },
+    "build": {
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "check:templates": {
+      "dependsOn": ["^build"]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "e2e": {
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}

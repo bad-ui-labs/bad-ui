@@ -1,0 +1,22 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "react-example",
+  "projectType": "application",
+  "targets": {
+    "serve": {
+      "dependsOn": ["^build"],
+      "continuous": true,
+      "cache": false
+    },
+    "build": {
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "e2e": {
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}

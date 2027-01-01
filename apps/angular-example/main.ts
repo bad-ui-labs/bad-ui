@@ -1,5 +1,5 @@
 import '@angular/compiler';
-import '#slingshot-slider';
+import '@bad-ui-labs/components/slingshot-slider';
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';

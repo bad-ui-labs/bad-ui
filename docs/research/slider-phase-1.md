@@ -24,8 +24,9 @@ pnpm run format:check
 The following files are in [components tests](../../libs/components/tests).
 The browser suite runs in Chrome, Firefox and WebKit except Chrome-only
 checks. The [static Storybook suite](../../apps/storybook/storybook.pw.ts)
-uses the built catalog. The [framework smoke tests](../../apps/slider-spike/library.e2e.ts)
-run in Chrome.
+uses the built catalog. Both example apps run the same
+[form scenario](../../libs/components/tests/framework.integration.ts)
+in Chrome against their Vite production builds.
 
 | Requirement | Evidence and scope                                                                                                                                                                             |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,11 +61,14 @@ open for the publication candidate. Release approval is separate.
 
 ## Framework boundaries
 
-Open /library.html on the [spike dev server](../../apps/slider-spike/README.md).
-Both forms load the library source entry in the browser. Each observes
-an aim at 100 while 50 is still submitted, a landing, focus exit, validation,
-one named entry and reset to 50. The comparison pages, measurements and
-SSR trials still use their original implementations.
+The [Angular](../../apps/angular-example/main.ts) and
+[React](../../apps/react-example/main.tsx) examples import
+`@bad-ui-labs/components/slingshot-slider` from the built workspace package.
+Each checks an aim at 100 while 50 is still submitted, a landing, focus exit,
+validation, one named entry and reset to 50. See the
+[local instructions](../../CONTRIBUTING.md#framework-examples).
+The [archived experiment](../../apps/slider-spike/README.md) retains its
+original comparison pages, measurements and SSR trials.
 
 - Angular Reactive Forms uses the experimental accessor and CUSTOM_ELEMENTS_SCHEMA.
   Phase 2 must remove the consumer schema requirement, verify template-driven

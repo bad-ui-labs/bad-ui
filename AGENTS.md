@@ -39,7 +39,8 @@ an undocumented side effect is a bug.
   and the pnpm version pinned in [package.json](package.json). For setup
   or after dependency changes, run
   `pnpm install --frozen-lockfile` and `pnpm exec nx show projects`.
-  Expect `bad-ui`, `components`, `slider-spike` and `storybook`.
+  Expect `angular-example`, `bad-ui`, `components`, `react-example`,
+  `slider-spike` and `storybook`.
 - Place applications in `apps/*` and libraries in `libs/*`. Extend
   [tsconfig.base.json](tsconfig.base.json) in project configurations.
 - Keep workspace defaults in [nx.json](nx.json). Put explicit project targets,

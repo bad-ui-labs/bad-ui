@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "angularCompilerOptions": {
+    "strictTemplates": true
+  },
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true
+  },
+  "include": ["*.ts"]
+}

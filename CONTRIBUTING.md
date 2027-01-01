@@ -106,6 +106,25 @@ Rebuild after source changes. The fixture imports
 `@bad-ui-labs/components/slingshot-slider` and uses automatic registration.
 Packed consumer checks belong to [#38](https://github.com/bad-ui-labs/bad-ui/issues/38).
 
+### Framework examples
+
+Run either private application from the workspace root. Nx builds the
+components package before starting Vite. Rebuild the package after changing
+the element and reload the page.
+
+| Application                                            | Command                                  | Local URL                         |
+| ------------------------------------------------------ | ---------------------------------------- | --------------------------------- |
+| [Angular Reactive Forms](apps/angular-example/main.ts) | `pnpm exec nx run angular-example:serve` | [Angular](http://127.0.0.1:4180/) |
+| [React JSX](apps/react-example/main.tsx)               | `pnpm exec nx run react-example:serve`   | [React](http://127.0.0.1:4181/)   |
+
+Stop the dev servers before running the browser tests on the same ports.
+Use `pnpm exec nx run-many -p angular-example react-example -t check:templates build e2e`
+to check the Angular templates and exercise both compiled applications
+in Chrome. Each uses the public slider subpath and the same
+[form test](libs/components/tests/framework.integration.ts).
+Keep the original [comparison experiment](apps/slider-spike/README.md)
+independent of library changes.
+
 ### Readability
 
 Declare return types on TypeScript function declarations, methods, getters

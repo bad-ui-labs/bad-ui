@@ -18,7 +18,8 @@ interface. They do not reimplement motion, validation timing or focus handling.
 | Framework adapters      | Translate property writes, commits, reset, focus and availability according to the [control contract](component-contract.md).          |
 
 The [library verification record](research/slider-phase-1.md) covers Lit
-with native forms and the private framework trials. Next add Angular support
+with native forms and the [framework examples](../CONTRIBUTING.md#framework-examples).
+Next add Angular support
 through a standalone ControlValueAccessor adapter, followed by React examples
 and a thin typed wrapper. Check both adapters in real forms, including hydration
 and duplicate submission. Evaluate direct use before adding adapters for Vue,
@@ -27,8 +28,10 @@ Svelte or any other framework. Those integrations are possible future work.
 ## Workspace and reuse
 
 Keep deployable demos and integration fixtures under `apps/`. Put the library
-and future adapters under `libs/`. Keep the private comparison fixtures available
-as test references. The production element must not import application code.
+and future adapters under `libs/`. The private Angular and React examples
+consume the built package through its public slider entry. Keep
+`apps/slider-spike` as the archived comparison experiment, independent of
+the library. The production element must not import application code.
 
 Share behavior across hosts through the element itself. Keep slider motion
 local to the slider. When another control needs identical behavior, consider

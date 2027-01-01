@@ -4,7 +4,7 @@ import type { LitSlider } from '../lit';
 
 @Directive({
   selector:
-    'lit-slider[formControl],lit-slider[formControlName],lit-slider[ngModel],lit-slider[formField],bad-slingshot-slider[formControl]',
+    'lit-slider[formControl],lit-slider[formControlName],lit-slider[ngModel],lit-slider[formField]',
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -15,8 +15,7 @@ import type { LitSlider } from '../lit';
   host: { '(change)': 'commit(slider.value)', '(focus-exit)': 'touch()' },
 })
 export class SliderAccessor implements ControlValueAccessor {
-  protected readonly slider =
-    inject<ElementRef<Pick<LitSlider, 'value' | 'disabled'>>>(ElementRef).nativeElement;
+  protected readonly slider = inject<ElementRef<LitSlider>>(ElementRef).nativeElement;
   commit: (value: number) => void = () => {};
   touch: () => void = () => {};
 

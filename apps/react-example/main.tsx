@@ -1,4 +1,4 @@
-import '#slingshot-slider';
+import '@bad-ui-labs/components/slingshot-slider';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
