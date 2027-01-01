@@ -266,8 +266,21 @@ export class SlingshotSliderElement extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.restoreStyles();
     if (!this.initialized) this.initialize();
     this.requestUpdate();
+  }
+
+  private restoreStyles(): void {
+    const view = this.ownerDocument.defaultView;
+    const root = this.shadowRoot;
+
+    // Constructed sheets belong to their original document and are dropped on adoption.
+    if (!view || !root || root.adoptedStyleSheets?.length !== 0) return;
+    const sheet = new view.CSSStyleSheet();
+
+    sheet.replaceSync(styles.cssText);
+    root.adoptedStyleSheets = [sheet];
   }
 
   override disconnectedCallback(): void {
@@ -547,10 +560,11 @@ export class SlingshotSliderElement extends LitElement {
   private begin(event: PointerEvent): void {
     if (this.unavailable || this.drag || !event.isPrimary || event.button !== 0) return;
     const rail = event.currentTarget as HTMLElement;
+    const view = rail.ownerDocument.defaultView;
     const rect = rail.getBoundingClientRect();
     const length = this.axis === 'vertical' ? rect.height : rect.width;
 
-    if (!length) return;
+    if (!view || !length) return;
     event.preventDefault();
     this.cancel();
     rail.focus();
@@ -559,18 +573,18 @@ export class SlingshotSliderElement extends LitElement {
     const tracking = new AbortController();
 
     this.drag = { rail, id: event.pointerId, start: this.coordinate(event), length, tracking };
-    this.trackPointer(event.pointerId, event.pointerType, tracking.signal);
+    this.trackPointer(view, event.pointerId, event.pointerType, tracking.signal);
   }
 
-  private trackPointer(id: number, pointerType: string, signal: AbortSignal): void {
+  private trackPointer(view: Window, id: number, pointerType: string, signal: AbortSignal): void {
     // Capture may be lost with the button still down. Keep one event path
     // inside and outside the rail until the gesture ends.
     const options = { capture: true, signal };
 
     // A zero buttons mask on a move must not preempt the final pointerup.
-    window.addEventListener('pointermove', (event) => this.move(event), options);
-    window.addEventListener('pointerup', (event) => this.finish(event), options);
-    window.addEventListener(
+    view.addEventListener('pointermove', (event) => this.move(event), options);
+    view.addEventListener('pointerup', (event) => this.finish(event), options);
+    view.addEventListener(
       'pointercancel',
       (event) => {
         if (event.pointerId === id) this.cancel();
@@ -578,14 +592,14 @@ export class SlingshotSliderElement extends LitElement {
       options,
     );
     // A fresh primary press can be the first evidence of a missed release.
-    window.addEventListener(
+    view.addEventListener(
       'pointerdown',
       (event) => {
         if (event.isPrimary && event.pointerType === pointerType) this.cancel();
       },
       options,
     );
-    window.addEventListener('blur', () => this.cancel(), { signal });
+    view.addEventListener('blur', () => this.cancel(), { signal });
   }
 
   private move(event: PointerEvent): void {

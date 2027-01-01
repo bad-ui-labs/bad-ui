@@ -42,6 +42,40 @@ test.beforeEach(async ({ page }) => {
   await page.clock.pauseAt(new Date(now.getTime() + 1000));
 });
 
+test('FR-002 drag after moving the slider into a same-origin iframe', async ({ page }) => {
+  const frame = page.frameLocator('iframe');
+  const host = frame.locator(tag);
+
+  await slider(page).evaluate((field) => {
+    const iframe = document.createElement('iframe');
+
+    iframe.height = '300';
+    document.body.append(iframe);
+    iframe.contentDocument!.body.append(field);
+  });
+  const rail = frame.getByRole('slider');
+
+  await expect(rail).toBeVisible();
+
+  const box = (await rail.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - box.width / 5, y);
+
+  await expect(host).toHaveJSProperty('previewValue', 70);
+  await expect(host).toHaveJSProperty('value', 50);
+
+  await page.mouse.up();
+  await page.clock.runFor(3000);
+
+  await expect(host).toHaveJSProperty('previewValue', null);
+  await expect(host).toHaveJSProperty('value', 70);
+  await expect(host).toHaveAttribute('data-changes', '70,');
+});
+
 for (const vertical of [false, true]) {
   test(`FR-002 pointer capture, two reflections and a single landing (vertical=${vertical})`, async ({
     page,
