@@ -13,6 +13,7 @@ export interface SliderEvents {
 type Axis = 'horizontal' | 'vertical';
 type RangeKey = keyof Bounds;
 interface Drag {
+  tracking: AbortController;
   rail: HTMLElement;
   id: number;
   start: number;
@@ -70,7 +71,6 @@ export class SlingshotSliderElement extends LitElement {
   private settings: MotionSettings = { force: 1, deceleration: 1, energyLoss: 20 };
   private blocked = false;
   private locked = false;
-  private abortDrag = (): void => this.cancel();
   private drag?: Drag;
   private flight?: Flight;
   private pull = 0;
@@ -266,8 +266,21 @@ export class SlingshotSliderElement extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.restoreStyles();
     if (!this.initialized) this.initialize();
     this.requestUpdate();
+  }
+
+  private restoreStyles(): void {
+    const view = this.ownerDocument.defaultView;
+    const root = this.shadowRoot;
+
+    // Constructed sheets belong to their original document and are dropped on adoption.
+    if (!view || !root || root.adoptedStyleSheets?.length !== 0) return;
+    const sheet = new view.CSSStyleSheet();
+
+    sheet.replaceSync(styles.cssText);
+    root.adoptedStyleSheets = [sheet];
   }
 
   override disconnectedCallback(): void {
@@ -547,17 +560,46 @@ export class SlingshotSliderElement extends LitElement {
   private begin(event: PointerEvent): void {
     if (this.unavailable || this.drag || !event.isPrimary || event.button !== 0) return;
     const rail = event.currentTarget as HTMLElement;
+    const view = rail.ownerDocument.defaultView;
     const rect = rail.getBoundingClientRect();
     const length = this.axis === 'vertical' ? rect.height : rect.width;
 
-    if (!length) return;
+    if (!view || !length) return;
     event.preventDefault();
     this.cancel();
     rail.focus();
     if (this.unavailable || !this.isConnected) return;
     rail.setPointerCapture(event.pointerId);
-    this.drag = { rail, id: event.pointerId, start: this.coordinate(event), length };
-    window.addEventListener('blur', this.abortDrag);
+    const tracking = new AbortController();
+
+    this.drag = { rail, id: event.pointerId, start: this.coordinate(event), length, tracking };
+    this.trackPointer(view, event.pointerId, event.pointerType, tracking.signal);
+  }
+
+  private trackPointer(view: Window, id: number, pointerType: string, signal: AbortSignal): void {
+    // Capture may be lost with the button still down. Keep one event path
+    // inside and outside the rail until the gesture ends.
+    const options = { capture: true, signal };
+
+    // A zero buttons mask on a move must not preempt the final pointerup.
+    view.addEventListener('pointermove', (event) => this.move(event), options);
+    view.addEventListener('pointerup', (event) => this.finish(event), options);
+    view.addEventListener(
+      'pointercancel',
+      (event) => {
+        if (event.pointerId === id) this.cancel();
+      },
+      options,
+    );
+    // A fresh primary press can be the first evidence of a missed release.
+    view.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (event.isPrimary && event.pointerType === pointerType) this.cancel();
+      },
+      options,
+    );
+    view.addEventListener('blur', () => this.cancel(), { signal });
   }
 
   private move(event: PointerEvent): void {
@@ -568,15 +610,14 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   private finish(event: PointerEvent): void {
-    if (this.drag?.id !== event.pointerId) return;
+    const drag = this.drag;
+
+    if (drag?.id !== event.pointerId) return;
     this.move(event);
-    if (!this.drag) return;
+    // A preview listener can synchronously cancel or replace this gesture.
+    if (this.drag !== drag) return;
     this.release();
     this.launch();
-  }
-
-  private lost(event: PointerEvent): void {
-    if (this.drag?.id === event.pointerId) this.cancel();
   }
 
   private release(): void {
@@ -584,7 +625,7 @@ export class SlingshotSliderElement extends LitElement {
 
     if (!drag) return;
     this.drag = undefined;
-    window.removeEventListener('blur', this.abortDrag);
+    drag.tracking.abort();
     if (drag.rail.hasPointerCapture(drag.id)) drag.rail.releasePointerCapture(drag.id);
   }
 
@@ -681,10 +722,6 @@ export class SlingshotSliderElement extends LitElement {
         aria-orientation=${this.axis}
         style=${this.geometry}
         @pointerdown=${this.begin}
-        @pointermove=${this.move}
-        @pointerup=${this.finish}
-        @pointercancel=${this.lost}
-        @lostpointercapture=${this.lost}
       >
         <i class="track" aria-hidden="true"></i><i class="band" aria-hidden="true"></i>
         <b aria-hidden="true"></b>

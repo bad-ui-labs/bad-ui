@@ -2,7 +2,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "storybook",
   "projectType": "application",
-  "implicitDependencies": ["slider-spike"],
+  "implicitDependencies": ["components"],
   "targets": {
     "serve": { "cache": false, "continuous": true },
     "build": {

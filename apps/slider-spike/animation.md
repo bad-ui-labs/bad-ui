@@ -1,9 +1,8 @@
 # Slingshot Slider motion trial
 
-Run `pnpm storybook` from the workspace root and open
-[Animation Playground](http://127.0.0.1:6006/?path=/story/controls-slingshot-slider--animation-playground).
+Run `pnpm --filter slider-spike dev` from the workspace root and open
+[Animation Playground](http://localhost:5173/animation.html).
 This private experiment informs [#45](https://github.com/bad-ui-labs/bad-ui/issues/45).
-The original stories still use the [spike specification](../../docs/specs/slingshot-slider-spike.md).
 
 ## Compare the same gesture
 
@@ -108,4 +107,4 @@ The calculation uses normalized track units and a simplified braking model.
 It does not measure pointer velocity or simulate an actual spring.
 
 Run `pnpm test tests/flight.test.ts` for trajectory checks and
-`pnpm storybook:test` for Chrome interactions on the static catalog.
+`pnpm --filter slider-spike e2e animation.e2e.ts` for Chrome interactions.

@@ -94,4 +94,10 @@ export default defineConfig(
     },
     rules: { '@typescript-eslint/no-deprecated': 'error' },
   },
+  {
+    files: ['libs/components/src/**/*.stories.ts'],
+    languageOptions: {
+      parserOptions: { projectService: false, project: './apps/storybook/tsconfig.json' },
+    },
+  },
 );

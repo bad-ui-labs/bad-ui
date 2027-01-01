@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html, render, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { Braking } from './braking';
@@ -7,11 +6,6 @@ import { baseline, type Flight, type Trajectory } from './flight';
 import { LitSlider } from './lit';
 import './demo.css';
 import './animation.css';
-
-export default {
-  title: 'Controls/Slingshot Slider',
-  parameters: { layout: 'fullscreen' },
-} satisfies Meta;
 
 class TrialSlider extends LitSlider {
   private prepared?: Flight;
@@ -284,4 +278,4 @@ function playground(): HTMLElement {
   return root;
 }
 
-export const AnimationPlayground: StoryObj = { render: playground };
+document.body.append(playground());
