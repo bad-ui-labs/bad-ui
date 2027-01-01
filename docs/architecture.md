@@ -28,10 +28,12 @@ Svelte or any other framework. Those integrations are possible future work.
 ## Workspace and reuse
 
 Keep deployable demos and integration fixtures under `apps/`. Put the library
-and future adapters under `libs/`. The private Angular and React examples
-consume the built package through its public slider entry. Keep
-`apps/slider-spike` as the archived comparison experiment, independent of
-the library. The production element must not import application code.
+and future adapters under `libs/`. For Phase 1, `apps/slider-spike` hosts
+temporary Angular and React pages that consume the public slider entry.
+Keep the prototype comparison pages separate. Move each library page and its
+checks to a dedicated consumer in [#57](https://github.com/bad-ui-labs/bad-ui/issues/57)
+and [#62](https://github.com/bad-ui-labs/bad-ui/issues/62), respectively.
+The production element must not import application code.
 
 Share behavior across hosts through the element itself. Keep slider motion
 local to the slider. When another control needs identical behavior, consider

@@ -24,9 +24,9 @@ pnpm run format:check
 The following files are in [components tests](../../libs/components/tests).
 The browser suite runs in Chrome, Firefox and WebKit except Chrome-only
 checks. The [static Storybook suite](../../apps/storybook/storybook.pw.ts)
-uses the built catalog. Both example apps run the same
-[form scenario](../../libs/components/tests/framework.integration.ts)
-in Chrome against their Vite production builds.
+uses the built catalog. The two framework pages run the same
+[form scenario](../../apps/slider-spike/library.e2e.ts)
+in Chrome on the spike's Vite server.
 
 | Requirement | Evidence and scope                                                                                                                                                                             |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,13 +61,13 @@ open for the publication candidate. Release approval is separate.
 
 ## Framework boundaries
 
-The [Angular](../../apps/angular-example/main.ts) and
-[React](../../apps/react-example/main.tsx) examples import
+The [Angular](../../apps/slider-spike/angular/library.ts) and
+[React](../../apps/slider-spike/react/library.tsx) examples import
 `@bad-ui-labs/components/slingshot-slider` from the built workspace package.
 Each checks an aim at 100 while 50 is still submitted, a landing, focus exit,
 validation, one named entry and reset to 50. See the
 [local instructions](../../CONTRIBUTING.md#framework-examples).
-The [archived experiment](../../apps/slider-spike/README.md) retains its
+The [spike](../../apps/slider-spike/README.md) retains its
 original comparison pages, measurements and SSR trials.
 
 - Angular Reactive Forms uses the experimental accessor and CUSTOM_ELEMENTS_SCHEMA.

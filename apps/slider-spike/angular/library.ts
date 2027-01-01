@@ -3,7 +3,7 @@ import '@bad-ui-labs/components/slingshot-slider';
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { SliderAccessor } from './accessor';
+import { SliderAccessor } from './library-accessor';
 
 @Component({
   selector: 'angular-trial',

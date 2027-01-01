@@ -9,6 +9,10 @@ focus, zoom and pointer checks and the remaining screen reader work.
 For the Angular integration trial, see [Angular forms and hydration](angular/README.md).
 For direct JSX and React Hook Form, see [React forms and hydration](react/README.md).
 
+The [Phase 1 library forms](../../CONTRIBUTING.md#framework-examples) use
+separate pages and the built components package. The original comparison,
+measurements and hydration trials still exercise the prototypes.
+
 For [issue #22](https://github.com/bad-ui-labs/bad-ui/issues/22), both tags implement
 the [same fixture](../../docs/specs/slingshot-slider.md) and follow the
 [form contract](../../docs/component-contract.md). This private app uses a simulated
@@ -26,9 +30,9 @@ From the repository root with the pinned Node and pnpm versions and Google Chrom
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter slider-spike build
-pnpm --filter slider-spike e2e
-pnpm --filter slider-spike dev
+pnpm exec nx run slider-spike:build
+pnpm exec nx run slider-spike:e2e
+pnpm exec nx run slider-spike:dev
 ```
 
 Playwright starts its own Vite server on 127.0.0.1:4173. The last command starts

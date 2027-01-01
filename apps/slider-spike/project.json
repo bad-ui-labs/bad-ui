@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "slider-spike",
+  "projectType": "application",
+  "targets": {
+    "dev": { "dependsOn": ["^build"], "continuous": true, "cache": false },
+    "check:templates": { "dependsOn": ["^build"] },
+    "lint": { "dependsOn": ["^build"] },
+    "e2e": { "dependsOn": ["^build"], "cache": false }
+  }
+}

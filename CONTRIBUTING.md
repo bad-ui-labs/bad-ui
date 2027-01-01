@@ -108,22 +108,20 @@ Packed consumer checks belong to [#38](https://github.com/bad-ui-labs/bad-ui/iss
 
 ### Framework examples
 
-Run either private application from the workspace root. Nx builds the
-components package before starting Vite. Rebuild the package after changing
-the element and reload the page.
+The [slider spike](apps/slider-spike/README.md) temporarily hosts two library
+forms alongside the original comparison pages. Run
+`pnpm exec nx run slider-spike:dev` from the workspace root. Nx builds the
+components package first. Open either path on the Vite server.
 
-| Application                                            | Command                                  | Local URL                         |
-| ------------------------------------------------------ | ---------------------------------------- | --------------------------------- |
-| [Angular Reactive Forms](apps/angular-example/main.ts) | `pnpm exec nx run angular-example:serve` | [Angular](http://127.0.0.1:4180/) |
-| [React JSX](apps/react-example/main.tsx)               | `pnpm exec nx run react-example:serve`   | [React](http://127.0.0.1:4181/)   |
+| Example                                                        | Path                    | Dedicated consumer                                     |
+| -------------------------------------------------------------- | ----------------------- | ------------------------------------------------------ |
+| [Angular Reactive Forms](apps/slider-spike/angular/library.ts) | `/angular/library.html` | [#57](https://github.com/bad-ui-labs/bad-ui/issues/57) |
+| [React JSX](apps/slider-spike/react/library.tsx)               | `/react/library.html`   | [#62](https://github.com/bad-ui-labs/bad-ui/issues/62) |
 
-Stop the dev servers before running the browser tests on the same ports.
-Use `pnpm exec nx run-many -p angular-example react-example -t check:templates build e2e`
-to check the Angular templates and exercise both compiled applications
-in Chrome. Each uses the public slider subpath and the same
-[form test](libs/components/tests/framework.integration.ts).
-Keep the original [comparison experiment](apps/slider-spike/README.md)
-independent of library changes.
+Rebuild the package after changing the element. Stop the dev server before
+running `pnpm exec nx run-many -p slider-spike -t check:templates build e2e`.
+Both pages import the public slider entry and run the same
+[form scenario](apps/slider-spike/library.e2e.ts) in Chrome.
 
 ### Readability
 
