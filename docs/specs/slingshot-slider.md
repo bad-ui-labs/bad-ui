@@ -216,8 +216,14 @@ Plain arrows pull 1% in the pressed direction per press. Shift+Right/Up
 and plus increase the prediction (or commit if idle) by one step.
 Shift+Left/Down and minus decrease it. Home and End aim at min and max.
 Clamp precise commands and bypass distance scaling. Enter, Space or Launch
-confirms an aim. Escape cancels. Pointer cancellation or unexpected capture
-loss discards a drag. Leaving before keyboard launch discards the aim.
+confirms an aim. Escape cancels. Losing pointer capture alone keeps the
+drag active. Follow the same pointer outside the control until release
+and launch once from its final position. Pointer cancellation, window blur,
+disable and reset discard the pull without a commit. A move reporting
+zero buttons does not end the gesture. If release is missed, discard the
+stale pull on a new primary press of the same pointer type and accept
+the new gesture normally.
+Leaving before keyboard launch discards the aim.
 Leaving during flight allows landing. A new press replaces a flight from
 the last commit. Ignore further aim commands during flight.
 

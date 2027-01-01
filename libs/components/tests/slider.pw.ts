@@ -427,26 +427,226 @@ test('FR-005 reset from preview clear suppresses stale recovery and change', asy
   await expect(page.getByRole('slider')).toHaveCSS('--scale', '1 1');
 });
 
-test('FR-002 lost capture discards a drag before release', async ({ page }) => {
+for (const force of [0.5, 1]) {
+  test(`FR-002 consecutive quick releases outside the slider (force=${force})`, async ({
+    page,
+  }) => {
+    const host = slider(page);
+    const rail = page.getByRole('slider');
+    const box = (await rail.boundingBox())!;
+    const outside = (await host.boundingBox())!.y - 20;
+    let value = 50;
+    let changes = '';
+
+    await host.evaluate((el, force) => Object.assign(el, { force }), force);
+
+    for (const pixels of [40, -40, 40]) {
+      const target = value + (pixels / box.width) * 100 * force;
+      const pulled = value - (pixels / box.width) * 100;
+
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 - pixels, outside);
+      await page.mouse.up();
+
+      await expect(rail).toHaveCSS('--pos', `${pulled}%`);
+      await expect(host).toHaveJSProperty('previewValue', target);
+
+      await page.clock.runFor(100);
+
+      await expect(rail).not.toHaveCSS('--pos', `${pulled}%`);
+      await expect(host).toHaveJSProperty('value', value);
+
+      await page.clock.runFor(3000);
+
+      changes += `${target},`;
+
+      await expect(host).toHaveJSProperty('value', target);
+      await expect(host).toHaveAttribute('data-changes', changes);
+
+      value = target;
+    }
+  });
+}
+
+async function loseCapture(page: Page): Promise<void> {
+  const rail = page.getByRole('slider');
+  const box = (await rail.boundingBox())!;
+  const outside = (await slider(page).boundingBox())!.y - 20;
+
+  await rail.evaluate((el) => {
+    el.addEventListener(
+      'lostpointercapture',
+      (event) => el.setAttribute('data-lost', String((event as PointerEvent).pointerId)),
+      {
+        once: true,
+      },
+    );
+    el.addEventListener(
+      'gotpointercapture',
+      (event) => {
+        el.releasePointerCapture((event as PointerEvent).pointerId);
+      },
+      { once: true },
+    );
+  });
+  await drag(page, false, 40);
+  await page.mouse.move(box.x + box.width / 2 - 60, outside);
+
+  await expect(rail).toHaveAttribute('data-lost', /^\d+$/);
+}
+
+for (const action of ['pointercancel', 'escape', 'blur', 'disable', 'reset']) {
+  test(`FR-002, FR-004–005 cancel after capture loss ignores late release: ${action}`, async ({
+    page,
+  }) => {
+    const host = slider(page);
+
+    await loseCapture(page);
+
+    await expect(host).toHaveJSProperty('previewValue', 80);
+
+    if (action === 'escape') {
+      await page.keyboard.press('Escape');
+    } else if (action === 'pointercancel') {
+      const pointerId = Number(await page.getByRole('slider').getAttribute('data-lost'));
+
+      await page.evaluate(
+        (id) => window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id })),
+        pointerId,
+      );
+    } else if (action === 'blur') {
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    } else if (action === 'reset') {
+      await page.locator('form').evaluate((form) => (form as HTMLFormElement).reset());
+    } else {
+      await host.evaluate((el) => {
+        const field = el as SlingshotSliderElement;
+
+        field.disabled = true;
+        field.disabled = false;
+      });
+    }
+
+    await expect(host).toHaveJSProperty('previewValue', null);
+
+    await page.mouse.up();
+    await page.clock.runFor(3000);
+
+    await expect(host).toHaveJSProperty('value', 50);
+    await expect(host).not.toHaveAttribute('data-changes', /.+/);
+
+    await drag(page, false, 40);
+    await page.mouse.up();
+    await page.clock.runFor(3000);
+
+    await expect(host).toHaveAttribute('data-changes', '70,');
+  });
+}
+
+for (const force of [0.5, 1]) {
+  test(`FR-002 lost capture keeps tracking outside until release (force=${force})`, async ({
+    page,
+  }) => {
+    const host = slider(page);
+    const rail = page.getByRole('slider');
+    const target = 50 + 30 * force;
+
+    await host.evaluate((el, force) => Object.assign(el, { force }), force);
+    await loseCapture(page);
+
+    await expect(host).toHaveJSProperty('previewValue', target);
+    await expect(rail).toHaveCSS('--pos', '20%');
+
+    await page.mouse.up();
+    await page.clock.runFor(100);
+
+    await expect(rail).not.toHaveCSS('--pos', '20%');
+    await expect(host).toHaveJSProperty('previewValue', target);
+    await expect(host).toHaveJSProperty('value', 50);
+
+    await page.clock.runFor(3000);
+
+    await expect(host).toHaveJSProperty('value', target);
+    await expect(host).toHaveAttribute('data-changes', `${target},`);
+  });
+}
+
+test('FR-002 zero buttons before pointerup preserves the launch', async ({ page }) => {
   const host = slider(page);
   const rail = page.getByRole('slider');
 
-  await rail.evaluate((el) =>
-    el.addEventListener('pointerdown', (event) => {
-      el.setAttribute('data-id', String((event as PointerEvent).pointerId));
-    }),
-  );
+  await rail.evaluate((el) => {
+    el.addEventListener(
+      'pointerdown',
+      (event) => {
+        el.setAttribute('data-pointer', String((event as PointerEvent).pointerId));
+      },
+      { once: true },
+    );
+  });
   await drag(page, false, 40);
 
   await expect(host).toHaveJSProperty('previewValue', 70);
 
-  await rail.evaluate((el) => el.releasePointerCapture(Number(el.getAttribute('data-id'))));
+  await rail.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+
+    el.dispatchEvent(
+      new PointerEvent('pointermove', {
+        pointerId: Number(el.getAttribute('data-pointer')),
+        pointerType: 'mouse',
+        buttons: 0,
+        clientX: box.x + box.width / 2 - 60,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  });
+
+  await expect(host).toHaveJSProperty('previewValue', 80);
+
+  // The real release is still 40 px from the start. Its coordinate wins.
   await page.mouse.up();
-  await page.clock.runFor(2000);
+  await page.clock.runFor(100);
+
+  await expect(host).toHaveJSProperty('previewValue', 70);
+  await expect(rail).not.toHaveCSS('--pos', '30%');
+  await expect(host).toHaveJSProperty('value', 50);
+
+  await page.clock.runFor(3000);
+
+  await expect(host).toHaveAttribute('data-changes', '70,');
+});
+
+test('FR-002 missing pointerup recovers on the next press', async ({ page }) => {
+  const host = slider(page);
+
+  // Block the release before the gesture's window listeners receive it.
+  await page.evaluate(() => {
+    window.addEventListener('pointerup', (event) => event.stopImmediatePropagation(), {
+      capture: true,
+      once: true,
+    });
+  });
+  await drag(page, false, 40);
+  await page.mouse.up();
+
+  await expect(host).toHaveJSProperty('previewValue', 70);
+
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.clock.runFor(3000);
 
   await expect(host).toHaveJSProperty('previewValue', null);
   await expect(host).toHaveJSProperty('value', 50);
   await expect(host).not.toHaveAttribute('data-changes', /.+/);
+
+  await drag(page, false, -40);
+  await page.mouse.up();
+  await page.clock.runFor(3000);
+
+  await expect(host).toHaveAttribute('data-changes', '30,');
 });
 
 test('FR-001 decimal aiming, hidden prediction and non-drag controls', async ({ page }) => {

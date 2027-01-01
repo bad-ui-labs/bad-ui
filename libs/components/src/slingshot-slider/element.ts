@@ -13,6 +13,7 @@ export interface SliderEvents {
 type Axis = 'horizontal' | 'vertical';
 type RangeKey = keyof Bounds;
 interface Drag {
+  tracking: AbortController;
   rail: HTMLElement;
   id: number;
   start: number;
@@ -70,7 +71,6 @@ export class SlingshotSliderElement extends LitElement {
   private settings: MotionSettings = { force: 1, deceleration: 1, energyLoss: 20 };
   private blocked = false;
   private locked = false;
-  private abortDrag = (): void => this.cancel();
   private drag?: Drag;
   private flight?: Flight;
   private pull = 0;
@@ -556,8 +556,36 @@ export class SlingshotSliderElement extends LitElement {
     rail.focus();
     if (this.unavailable || !this.isConnected) return;
     rail.setPointerCapture(event.pointerId);
-    this.drag = { rail, id: event.pointerId, start: this.coordinate(event), length };
-    window.addEventListener('blur', this.abortDrag);
+    const tracking = new AbortController();
+
+    this.drag = { rail, id: event.pointerId, start: this.coordinate(event), length, tracking };
+    this.trackPointer(event.pointerId, event.pointerType, tracking.signal);
+  }
+
+  private trackPointer(id: number, pointerType: string, signal: AbortSignal): void {
+    // Capture may be lost with the button still down. Keep one event path
+    // inside and outside the rail until the gesture ends.
+    const options = { capture: true, signal };
+
+    // A zero buttons mask on a move must not preempt the final pointerup.
+    window.addEventListener('pointermove', (event) => this.move(event), options);
+    window.addEventListener('pointerup', (event) => this.finish(event), options);
+    window.addEventListener(
+      'pointercancel',
+      (event) => {
+        if (event.pointerId === id) this.cancel();
+      },
+      options,
+    );
+    // A fresh primary press can be the first evidence of a missed release.
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (event.isPrimary && event.pointerType === pointerType) this.cancel();
+      },
+      options,
+    );
+    window.addEventListener('blur', () => this.cancel(), { signal });
   }
 
   private move(event: PointerEvent): void {
@@ -568,15 +596,14 @@ export class SlingshotSliderElement extends LitElement {
   }
 
   private finish(event: PointerEvent): void {
-    if (this.drag?.id !== event.pointerId) return;
+    const drag = this.drag;
+
+    if (drag?.id !== event.pointerId) return;
     this.move(event);
-    if (!this.drag) return;
+    // A preview listener can synchronously cancel or replace this gesture.
+    if (this.drag !== drag) return;
     this.release();
     this.launch();
-  }
-
-  private lost(event: PointerEvent): void {
-    if (this.drag?.id === event.pointerId) this.cancel();
   }
 
   private release(): void {
@@ -584,7 +611,7 @@ export class SlingshotSliderElement extends LitElement {
 
     if (!drag) return;
     this.drag = undefined;
-    window.removeEventListener('blur', this.abortDrag);
+    drag.tracking.abort();
     if (drag.rail.hasPointerCapture(drag.id)) drag.rail.releasePointerCapture(drag.id);
   }
 
@@ -681,10 +708,6 @@ export class SlingshotSliderElement extends LitElement {
         aria-orientation=${this.axis}
         style=${this.geometry}
         @pointerdown=${this.begin}
-        @pointermove=${this.move}
-        @pointerup=${this.finish}
-        @pointercancel=${this.lost}
-        @lostpointercapture=${this.lost}
       >
         <i class="track" aria-hidden="true"></i><i class="band" aria-hidden="true"></i>
         <b aria-hidden="true"></b>
