@@ -31,6 +31,25 @@ test('FR-002, FR-005, FR-006 submit the previous commit until landing, then rese
   await expect(rail).toHaveAttribute('aria-valuenow', '25');
 });
 
+test('FR-005, FR-006 reset displays and submits a changed baseline', async ({ page }) => {
+  await page.goto('/tests/example.html');
+  const form = page.locator('form');
+
+  await page.evaluate(() => {
+    document.querySelector('bad-slingshot-slider')!.defaultValue = 40;
+  });
+
+  await expect(page.locator('#commit')).toHaveText('25');
+
+  await page.getByRole('button', { name: 'Reset' }).click();
+
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '40');
+  expect(
+    await form.evaluate((node) => new FormData(node as HTMLFormElement).getAll('volume')),
+  ).toEqual(['40']);
+  await expect(page.locator('#commit')).toHaveText('40');
+});
+
 test('FR-001 every step is reachable twice at both motion limits', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tests/example.html');

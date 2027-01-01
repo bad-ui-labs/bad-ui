@@ -17,8 +17,8 @@ form.addEventListener('submit', (event) => {
   submitted.value = new FormData(form).getAll('volume').join(', ');
 });
 form.addEventListener('reset', () => {
-  // The native reset runs after the reset event and emits no change.
-  queueMicrotask(() => {
+  // A microtask can run before the browser resets the slider and output elements.
+  setTimeout(() => {
     commit.value = String(slider.value);
-  });
+  }, 0);
 });
